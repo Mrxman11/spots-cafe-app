@@ -44,6 +44,7 @@ Change a variable, then redeploy (Vercel → Deployments → ⋯ → Redeploy) f
 ## Check that it's working
 
 - Visit `https://YOUR-SITE.vercel.app/api/spot`. It should show `{"ok":true}`. `{"ok":false}` means the key isn't set.
+- Visit `https://YOUR-SITE.vercel.app/api/spot?check=1` to actually ask Gemini a tiny question. It shows which model answered, or the exact error (wrong key, quota, model name).
 - Open the app, tap the chat bar on Home and **type** a question, for example "rainy day, need somewhere cozy with outlets". A real answer means Gemini is connected. Tapping the suggestion chips follows the scripted Figma flow on purpose.
 - If something's off: Vercel → your project → **Logs** shows errors from `api/spot`.
 
