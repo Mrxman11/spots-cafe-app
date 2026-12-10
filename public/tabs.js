@@ -8,7 +8,7 @@ SCREENS.passport = () => {
   const hs = Object.keys(window.HOODS);
   const pages = hs.map(h => { const v = hoodCafes(h).filter(c => S.visited.includes(c.id)); return [h, window.HOODS[h].name, v.map(c=>c.icon), ['#FBEBC0','#E3EDCB'][hs.indexOf(h)%2], v.length>=4]; });
   const stamps = S.visited.length, met = pages.filter(x=>x[4]).length;
-  return `${sbar()}<header class="hdr" style="padding-top:8px"><div class="t"><h1 class="h1" style="font-size:28px">Café Passport</h1><div class="cap">Your NYC café journey</div></div>${ic('passport')}</header>
+  return `${sbar()}<header class="hdr" style="padding-top:8px"><div class="t"><h1 class="h1" style="font-size:var(--t-display)">Café Passport</h1><div class="cap">Your NYC café journey</div></div>${ic('passport')}</header>
   <main class="body stack g14">
     <div class="pstats">${[[stamps,'stamps','#FBEBC0'],[pages.filter(x=>x[2].length).length,'neighborhoods','#E3EDCB'],[met,'friends met','#F6D3CF']].map(([n,l,b])=>`<div class="pst sk" style="background:${b}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
     <h2 class="h2">Neighborhood friends</h2>
@@ -28,10 +28,10 @@ SCREENS.me = () => {
   return `${sbar()}<header class="hdr" style="justify-content:flex-end"><button class="ib sk" data-go="settings" aria-label="Settings"><svg width="22" height="6" viewBox="0 0 22 6" fill="var(--cocoa)"><circle cx="3" cy="3" r="2.6"/><circle cx="11" cy="3" r="2.6"/><circle cx="19" cy="3" r="2.6"/></svg></button></header>
   <main class="body stack g12" style="align-items:center;text-align:center;padding-top:0">
     <div class="meav">${mascot('')}<img class="s1" src="a/d-sparkle.svg" alt=""><img class="h1i" src="a/g-heart.svg" alt=""></div>
-    <h1 class="h1" style="font-size:28px">${esc(S.name)}</h1>
+    <h1 class="h1" style="font-size:var(--t-display)">${esc(S.name)}</h1>
     <div class="cap" style="margin-top:-8px">${S.visited.length} review${S.visited.length===1?'':'s'} · ${S.visited.length} stamp${S.visited.length===1?'':'s'} · exploring ${esc(window.HOODS[S.hood].name)}</div>
-    <div class="pers sk stitch">${ic('moon','s54')}<div style="text-align:left"><div class="eyebrow" style="font-size:13px">Your café personality</div>
-      <b class="h1" style="font-size:22px">${S.personality||'Locked-in Regular'}</b><p class="cap" style="margin:4px 0 8px">Based on what you told ${esc(S.friendName||'Spot')} in the forest</p>
+    <div class="pers sk stitch">${ic('moon','s54')}<div style="text-align:left"><div class="eyebrow" style="font-size:var(--t-caption)">Your café personality</div>
+      <b class="h1" style="font-size:var(--t-heading)">${S.personality||'Locked-in Regular'}</b><p class="cap" style="margin:4px 0 8px">Based on what you told ${esc(S.friendName||'Spot')} in the forest</p>
       <button class="chip sk sm2" data-act="share">Share</button></div></div>
     <div class="between" style="width:100%;margin-top:6px"><h2 class="h2">My Spots</h2><span class="link">${spots.length} saved</span></div>
     ${spots.length?`<div class="hscroll" style="width:calc(100% + 48px)">${spots.map(k=>`<button class="spot sk" data-go="cafe" data-p='${P({id:k})}'><span class="sph">${ic(C[k].icon,'s40')}</span><span class="shb">${ic('g-heart','s18')}</span><b>${esc(C[k].short)}</b><span class="cap">${esc(C[k].area)}</span></button>`).join('')}</div>`
@@ -79,7 +79,7 @@ SCREENS.map = (p) => {
   <div class="mtop">
     <div class="msearch sk">${mascot('cb-m')}<button class="mst" data-go="search">Search this area...</button>${ic('mic','s36')}<button class="send sk" data-go="search" aria-label="Search">${gl('send')}</button></div>
     <div class="chips row" style="padding-top:12px"><button class="chip sk" data-act="hood">${ic('map','s22')}${esc(H.name)} ▾</button>${['Quiet','Outlets','Patio'].map(x=>`<button class="chip sk ${f===x&&!picks?'on':''}" data-act="mapf" data-f="${x}">${x}</button>`).join('')}${['work','meet','taste'].map(m=>`<button class="chip sk" data-go="mode" data-p='${P({m})}'>${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>
-    ${picks?`<div class="picks sk">${mascot('')}<div style="flex:1"><div class="eyebrow" style="font-size:13px">Spot's picks</div><b>${picks?picks.map(i=>esc(C[i].short)).join(' · '):''}</b></div><button class="link" data-go="map" data-replace>Clear</button></div>`
+    ${picks?`<div class="picks sk">${mascot('')}<div style="flex:1"><div class="eyebrow" style="font-size:var(--t-caption)">Spot's picks</div><b>${picks?picks.map(i=>esc(C[i].short)).join(' · '):''}</b></div><button class="link" data-go="map" data-replace>Clear</button></div>`
       : S.location ? `<div style="text-align:center"><span class="mcount sk">${cnt}</span></div>` : `<div class="locb sk" style="margin-top:4px">${ic('pin','s34')}<div style="flex:1"><b>Location is off</b><div>Showing ${esc(H.name)} from your preferences. Walk times are hidden.</div></div><button class="chip sk sm2" data-act="loc">Turn on</button></div>`}
   </div>
   <button class="locate sk" data-act="recenter" aria-label="Recenter">${ic('pin','s28')}</button>
@@ -153,7 +153,7 @@ SCREENS.chat = (p) => {
   <div class="cctx"><span class="ctx sk">${ic(sc.ctx[0],'s22')}${esc(sc.ctx[1])}</span></div>
   <div class="clog" id="clog" aria-live="polite"></div>
   <div class="csug" id="csug"></div>
-  <form class="composer sk" data-chat>${mascot('cb-m')}<input name="m" placeholder="Ask anything..." autocomplete="off" aria-label="Message Spot">${ic('mic','s36')}<button class="send sk" aria-label="Send">${gl('send')}</button></form>`;
+  <form class="composer sk" data-chat>${mascot('cb-m')}<textarea name="m" rows="1" placeholder="Ask anything..." autocomplete="off" enterkeyhint="send" aria-label="Message Spot"></textarea>${ic('mic','s36')}<button class="send sk" aria-label="Send">${gl('send')}</button></form>`;
 };
 SCREENS.chat.after = (p) => {
   aiReady();

@@ -99,7 +99,7 @@ window.MODES = {
   meet:{title:'Best for meeting up', note:'Ranked by places guides recommend for catching up, plus food and outdoor seats.', chips:['Good food','Patio','Lively'],
     stats:c => [['people','VIBE',cap(c.noise === 'unknown' ? 'Not sure yet' : c.noise)],['cup','FOOD',c.food ? cap(c.food.split(',')[0]) : 'Coffee & snacks'],['sun','OUTSIDE',c.outdoor ? 'Patio' : 'Inside only']]},
   taste:{title:'Best coffee', note:'Ranked by coffee reputation. Amenities don’t count here.', chips:['Espresso','Pour-over','Local roaster'],
-    stats:c => [['star','KNOWN FOR',c.knownFor || 'Coffee'],['fern','ROASTER',c.local ? 'Local NYC brand' : 'Independent'],['clock','HOURS',c.hours.replace(/ \(check.*\)/,'').split(',')[0]]]},
+    stats:c => [['star','TRY',c.knownFor || 'Coffee'],['fern','ROASTER',c.local ? 'Local NYC brand' : 'Independent'],['clock','HOURS',c.hours.replace(/ \(check.*\)/,'').split(',')[0]]]},
 };
 
 /* ---------- offline answers for Spot (used when the AI isn't connected) ---------- */

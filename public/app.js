@@ -30,7 +30,7 @@ const backBtn = () => `<button class="ib sk" data-back aria-label="Back">${gl('b
 const dock = (on) => `<nav class="dock" aria-label="Main">${[['home','home','Home'],['map','map','Map'],['passport','passport','Passport'],['me','me','Me']].map(([k,i,l]) =>
   `<button class="tab sk ${on===k?'on':''}" data-tab="${k}" aria-label="${l}"><span class="ni" style="--m:url(a/nav-${i}.svg)"></span></button>`).join('')}</nav>`;
 const buddy = (k) => `<button class="buddy sk" data-go="chat" data-p='${P({k})}' aria-label="Ask Spot"><span class="tag">Ask</span>${mascot()}</button>`;
-const pill = (t, i) => `<span class="pill sk">${ic(i,'s34')}${esc(t)}</span>`;
+const pill = (t, i) => `<span class="pill sk">${ic(i,'s34')}<span class="pt">${esc(t)}</span></span>`;
 const btn = (label, icon='arrow', attrs='') => `<button class="btn" ${attrs}><span class="well"><img src="${icon.includes('/')?icon:'a/'+(icon==='passport'?'passport':'g-'+icon)}.svg" alt=""></span><span class="lb">${label}</span></button>`;
 const heart = (id) => `<button class="hearttog" data-act="save" data-id="${id}" aria-label="Save">${ic(S.saved[id]?'g-heart':'heart','s22')}</button>`;
 const photoBox = (c, size=84) => c.photo ? `<span class="photo sk" style="width:${size}px;height:${size}px;background:url('${esc(c.photo)}') center/cover"></span>` : `<span class="photo sk" style="width:${size}px;height:${size}px">${ic(c.icon, size>60?'s40':'s28')}</span>`;
@@ -75,6 +75,11 @@ phone.addEventListener('click', e => {
   if(t.dataset.go){ const p = t.dataset.p ? JSON.parse(t.dataset.p) : {}; return go(t.dataset.go, p, {replace: t.hasAttribute('data-replace')}); }
   const a = ACTS[t.dataset.act]; if(a) a(t, e);
 });
+// Chat boxes: grow with the text (up to 4 lines); Enter sends, Shift+Enter adds a line.
+const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+phone.addEventListener('submit', e => { const ta = e.target.querySelector && e.target.querySelector('.composer textarea, textarea[name=m]'); if(ta) setTimeout(() => { ta.style.height = ''; }, 0); }, true);
+phone.addEventListener('input', e => { if(e.target.matches('.composer textarea')) grow(e.target); });
+phone.addEventListener('keydown', e => { const t = e.target; if(t.matches('.composer textarea') && e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); t.form.requestSubmit(); } });
 const ACTS = window.ACTS = {
   save(t){ const id=t.dataset.id; S.saved[id]=!S.saved[id]; save(); toast(S.saved[id]?'Saved to My Spots':'Removed from My Spots'); render(''); },
 };
@@ -89,8 +94,8 @@ SCREENS.home = () => { const hc = window.ranked(S.hood,'work').slice(0,4);
 </header>
 <main class="body stack g14" style="padding-bottom:170px">
   <div class="msg-row">${mascot('mascot')}
-    <div class="bubble sk" style="width:250px">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing today?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}</div>
-    <img src="a/cloud.svg" alt="" style="position:absolute;left:300px;bottom:-8px;width:40px;z-index:4"></div>
+    <div class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing today?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}</div>
+    <img src="a/cloud.svg" alt="" style="position:absolute;right:-10px;bottom:-8px;width:40px;z-index:4"></div>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
   <h2 class="h2" style="margin-top:4px">What's the plan?</h2>
   <div class="between">${[['work','laptop','Work','Laptop friendly'],['meet','people','Meet','Catch up'],['taste','star','Taste','Best coffee']].map(([m,i,t,s])=>
@@ -113,7 +118,7 @@ SCREENS.search = () => { const near = window.ranked(S.hood,'work').slice(0,3);
   return `${sbar()}${findHdr()}
 <main class="body stack g14">
   ${searchRow(S.query)}
-  <div class="between"><h2 class="h2">Try these</h2><button class="cap" data-act="clearRecent" style="font:600 14px var(--fd)">${S.noRecent?'':'Clear'}</button></div>
+  <div class="between"><h2 class="h2">Try these</h2><button class="cap" data-act="clearRecent" style="font:600 var(--t-small) var(--fd)">${S.noRecent?'':'Clear'}</button></div>
   <div class="card sk stack" style="padding:10px 14px;gap:2px">${(S.noRecent?[]:[['wifi + outlets',HOODNAME()+' · laptop spots','wifi outlets'],[near[0]?.name||'',near[0]?.area||'',near[0]?.short||''],['patio',HOODNAME()+' · outdoor seats','patio']]).map(([a,b,q])=>
     `<button class="recent" data-act="runq" data-q="${esc(q)}">${ic('clock','s34')}<span style="flex:1;text-align:left"><b>${esc(a)}</b><span class="cap">${esc(b)}</span></span>${gl('arrow')}</button>`).join('')||'<p class="cap" style="margin:8px 0">No suggestions.</p>'}</div>
   <h2 class="h2" style="margin-top:6px">Quick filters</h2>
@@ -153,7 +158,7 @@ SCREENS.filters = () => {
   return `${SCREENS[base.name==='filters'?'search':base.name](base.p)}
   <div class="dim" data-back></div>
   <section class="sheet" aria-label="Filters"><button class="ib sk close" data-back aria-label="Close">${gl('back','down')}</button><div class="grab"></div>
-    <div class="between"><h2 class="h1" style="font-size:24px">Filters</h2><button class="cap" data-act="fclear" style="font:600 14px var(--fd)">Clear all</button></div>
+    <div class="between"><h2 class="h1" style="font-size:var(--t-heading)">Filters</h2><button class="cap" data-act="fclear" style="font:600 var(--t-small) var(--fd)">Clear all</button></div>
     <p class="cap" style="margin:4px 0 6px">Pre-set from your preferences. Change anything.</p>
     ${Object.entries(FG).map(([k,[lab,opts,single]])=>`<h3 class="flab">${lab}</h3><div class="chips">${opts.map(o=>{
       const on = single ? f[k]===o : f[k].includes(o);
@@ -177,7 +182,7 @@ SCREENS.results = () => {
   <main class="body stack g14">
     ${searchRow(label)}
     ${active.length?`<div class="chips row">${active.map(a=>`<button class="chip sk on" data-act="fremove" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:''}
-    <div class="between"><span class="cap" style="font-size:14px">${list.length} café${list.length===1?'':'s'} · closest first</span>
+    <div class="between"><span class="cap" style="font-size:var(--t-small)">${list.length} café${list.length===1?'':'s'} · closest first</span>
       <div class="seg2 sk"><button class="on">List</button><button data-go="map">Map</button></div></div>
     ${list.length? list.map((c,i)=>ccard(c,i+1,{go:'preview',line:c.resultLine})).join('') :
       `<div class="card sk stack g10" style="align-items:center;text-align:center;padding:22px">${mascot('')}<b class="h2">Hmm, nothing fits all of that.</b><span class="cap">Try loosening a filter, or tell me what matters most.</span><button class="chip sk" data-act="fclear">Clear filters</button></div>`}
@@ -192,9 +197,9 @@ SCREENS.preview = (p) => {
   const c = C[p.id] || Object.values(C)[0], base = hist.length>1 ? hist[hist.length-2] : {name:'results',p:{}};
   return `${SCREENS[base.name](base.p)}<div class="dim" data-back></div>
   <section class="sheet" aria-label="${esc(c.name)}"><button class="ib sk close" data-back aria-label="Close">${gl('back','down')}</button><div class="grab"></div>
-    <div class="row g14">${photoBox(c)}<div><h2 class="h1" style="font-size:26px">${esc(c.name)}</h2><div class="cap">${esc(c.addr)} · ${c.walk} min walk</div></div></div>
+    <div class="row g14">${photoBox(c)}<div><h2 class="h1" style="font-size:var(--t-display)">${esc(c.name)}</h2><div class="cap">${esc(c.addr)} · ${c.walk} min walk</div></div></div>
     <div class="row" style="margin:16px 0 14px;gap:6px">${pill(c.pill.t,c.pill.i)}${c.good.outlet?pill('Outlets','outlet'):''}</div>
-    <div class="why">${mascot('')}<div><div class="eyebrow" style="font-size:13px">Why it fits</div><div>${esc(c.desc)} ${esc(c.tip)}</div></div></div>
+    <div class="why">${mascot('')}<div><div class="eyebrow" style="font-size:var(--t-caption)">Why it fits</div><div>${esc(c.desc)} ${esc(c.tip)}</div></div></div>
     <div style="height:16px"></div>${btn("I'm going",'arrow',`data-go="checkin" data-p='${P({id:c.id})}'`)}
     <div class="row" style="justify-content:center;margin-top:14px;gap:10px">
       <button class="chip sk" data-go="cafe" data-p='${P({id:c.id})}'>Full details</button>
@@ -212,7 +217,7 @@ SCREENS.mode = (p) => {
     <div class="seg sk">${[['work','laptop','Work'],['meet','people','Meet'],['taste','star','Taste']].map(([x,i,l])=>
       `<button class="${x===k?'on':''}" data-go="mode" data-replace data-p='${P({m:x})}'><span class="si" style="--m:url(a/s-${i}.svg)"></span>${l}</button>`).join('')}</div>
     <div class="note"><img class="spark" src="a/d-sparkle.svg" alt="">${m.note}</div>
-    <div class="between"><span class="cap" style="font-size:14px">${list.length} picks in ${HOODNAME()}</span><button class="cap" style="font:600 14px var(--fd)" data-go="map">Map</button></div>
+    <div class="between"><span class="cap" style="font-size:var(--t-small)">${list.length} picks in ${HOODNAME()}</span><button class="cap" style="font:600 var(--t-small) var(--fd)" data-go="map">Map</button></div>
     ${list.map((c,i)=>`<button class="mcard sk" data-go="preview" data-p='${P({id:c.id})}'>
       <span class="row g12">${photoBox(c,56)}<span style="flex:1;text-align:left"><b class="h2">${esc(c.name)}</b><span class="cap" style="display:block">${esc(c.cross)} · ${c.walk} min walk</span></span><span class="rank sk" style="position:static">${i+1}</span></span>
       <span class="stats">${m.stats(c).map(([ii,l,v])=>`<span class="stat"><b>${ic(ii,'s18')}${l}</b><span>${esc(v)}</span></span>`).join('')}</span>
@@ -282,7 +287,7 @@ SCREENS.checkin = (p) => {
   <div class="dim" data-back style="top:0"></div>
   <section class="sheet sk ci" aria-label="Check in">${awning()}
     <div class="ci-art">${mascot('')}<img class="sp1" src="a/d-sparkle.svg" alt=""><img class="sp2" src="a/d-sparkle.svg" alt=""><img class="pinf" src="a/pin.svg" alt=""></div>
-    <h2 class="h1" style="text-align:center;font-size:26px">Made it to ${esc(c.short.replace(' Coffee',''))}?</h2>
+    <h2 class="h1" style="text-align:center;font-size:var(--t-display)">Made it to ${esc(c.short.replace(' Coffee',''))}?</h2>
     <p class="ci-p">Check in so your review counts as verified. You'll have 14 days to leave it, no rush.</p>
     <div style="text-align:center;margin:4px 0 18px"><span class="pill sk">${ic('pin','s34')}You're 20 m away</span></div>
     ${btn("I'm here!",'check',`data-go="review" data-replace data-p='${P({id:c.id})}'`)}
@@ -302,7 +307,7 @@ SCREENS.review = (p) => {
       ${FACES.map(([f,l])=>`<button class="face ${r.face===f?'on sk push':''}" data-act="rv" data-k="face" data-v="${f}" aria-pressed="${r.face===f}">${ic(f,'s54')}<b>${l}</b>${r.face===f?'<img class="spk" src="a/d-sparkle.svg" alt="">':''}</button>`).join('')}</div>
     <h2 class="h2">Quick tags</h2>
     ${QT.map(([k,l,o])=>`<div class="qrow"><span class="cap">${l}</span><div class="chips">${o.map(v=>`<button class="chip sk ${r[k]===v?'on':''}" data-act="rv" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
-    <div class="qcheck sk stitch"><div class="row" style="align-items:flex-start">${ic('laptop','s34')}<div><div class="eyebrow" style="font-size:13px">Quick check</div><b style="font:600 17px var(--fd)">Still laptop-friendly on weekends?</b></div></div>
+    <div class="qcheck sk stitch"><div class="row" style="align-items:flex-start">${ic('laptop','s34')}<div><div class="eyebrow" style="font-size:var(--t-caption)">Quick check</div><b style="font:600 var(--t-body) var(--fd)">Still laptop-friendly on weekends?</b></div></div>
       <div class="chips" style="margin:10px 0 0 44px">${['Yes','No','Not sure'].map(v=>`<button class="chip sk ${r.check===v?'on':''}" data-act="rv" data-k="check" data-v="${v}">${v}</button>`).join('')}</div></div>
     <label class="noteb sk"><input placeholder="Anything else? (optional)" value="${esc(r.note)}" data-note="${c.id}" aria-label="Anything else">${ic('mic','s36')}${ic('camera','s36')}</label>
   </main>

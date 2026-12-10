@@ -87,3 +87,33 @@ The café page, the cards and the map preview then show the photo instead of the
 - Saved spots, stamps and onboarding answers are kept only in each visitor's browser.
 - iOS-only features (Home Screen widgets, Sign in with Apple, real notifications) aren't included. The location prompt during onboarding is a mock.
 - Gemini's free tier may use prompts to improve Google's products. Don't type anything private.
+
+## Sizes (type, buttons, text boxes)
+
+All sizes live as variables at the top of `public/styles.css`, so changing one value updates every screen.
+
+**Text** (in rem, so it grows with the browser's text-size setting):
+
+| Token | Size | Used for |
+|---|---|---|
+| `--t-micro` | 12 | tags, stat labels |
+| `--t-caption` | 13 | captions, meta lines |
+| `--t-small` | 14 | secondary text, stat values |
+| `--t-label` | 15 | chips, pills, tabs |
+| `--t-body` | 16 | body copy, inputs |
+| `--t-title` | 18 | card titles, buttons |
+| `--t-heading` | 22 | section headings |
+| `--t-display` | 26 | screen titles |
+
+Narrow phones (under 380pt) step titles, headings and display down a notch; large phones (420pt+) step headings and display up. Utilities: `.t-micro` … `.t-display`, `.clamp-1/2/3`, `.wrap`.
+
+**Buttons and controls** use a minimum height, never a fixed one, so longer text wraps instead of being cut off:
+
+| Size | Height | Classes |
+|---|---|---|
+| sm | 44 (smallest tap target) | `.btn.sm`, `.btn2.sm`, `.field.sm` |
+| md | 48 | `.btn.md`, `.btn2` (default) |
+| lg | 56 | `.btn` (default), `.btn2.lg`, chat boxes |
+| chips | 36 / 44 / 52 | `.chip.sm`, `.chip`, `.chip.lg` |
+
+Chat boxes (Spot and onboarding) are multi-line: they grow up to 4 lines as you type. Enter sends, Shift+Enter adds a line.

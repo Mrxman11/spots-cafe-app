@@ -63,7 +63,7 @@ SCREENS.ob1 = (p) => {
   ${ob.rustle?bush():''}
   <div class="clog oblog ${ob.rustle?'hush':''}" id="oblog" aria-live="polite"></div>
   <div class="csug" id="obsug" ${ob.rustle?'hidden':''}></div>
-  <form class="composer sk" data-ob><img class="cb-m" src="a/mascot-hopper.svg" alt=""><input name="m" placeholder="${st.ph}" autocomplete="off" aria-label="Your answer">${ic('mic','s36')}<button class="send sk" aria-label="Send">${gl('send')}</button></form>`;
+  <form class="composer sk" data-ob><img class="cb-m" src="a/mascot-hopper.svg" alt=""><textarea name="m" rows="1" placeholder="${st.ph}" autocomplete="off" enterkeyhint="send" aria-label="Your answer"></textarea>${ic('mic','s36')}<button class="send sk" aria-label="Send">${gl('send')}</button></form>`;
 };
 const bush = () => `<div class="bush ${ob.rustle===2?'peek':''}"><span class="rus r1">rustle</span><span class="rus r2">rustle...</span>
   <img class="sil" src="a/mascot-${pickFriend()}.svg" alt="">
@@ -135,7 +135,7 @@ SCREENS.ob9 = () => {
     <div class="row" style="width:100%;gap:16px">${'<button class="ib sk" data-back aria-label="Back">'+gl('back','back')+'</button>'}<span class="signboard sk">IT'S A FRIEND!</span></div>
     <div class="bubble sk" style="align-self:flex-start;margin-top:12px;border-radius:20px">...hi! I've been looking for you.</div>
     <div class="reveal"><img src="a/mascot-${k}.svg" alt="${f.title}"><img class="s1" src="a/d-sparkle.svg" alt=""><img class="s2" src="a/d-sparkle.svg" alt=""><img class="s3" src="a/g-heart.svg" alt=""></div>
-    <div class="found sk stitch"><div class="eyebrow" style="font-size:13px">You found</div><h2 class="h1" style="font-size:27px">${f.title}</h2><p>${f.d}</p>
+    <div class="found sk stitch"><div class="eyebrow" style="font-size:var(--t-caption)">You found</div><h2 class="h1" style="font-size:var(--t-display)">${f.title}</h2><p>${f.d}</p>
       <div class="chips" style="justify-content:center">${chips.map(c=>`<span class="chip sk on sm2">${c}</span>`).join('')}</div></div>
     <div class="namef sk"><b>Name your friend</b><label class="nmi sk"><input id="fname" value="${esc(S.friendName)}" maxlength="14" aria-label="Friend's name"><button type="button" class="chip sk sm2" data-act="surprise"><img src="a/d-sparkle.svg" alt="" style="width:14px">Surprise me</button></label></div>
   </main>
@@ -153,8 +153,8 @@ SCREENS.ob10 = () => {
   <main class="body stack g12" style="padding:0 24px 110px;position:relative;z-index:2">
     <div class="msg-row"><button class="ib sk" data-back aria-label="Back" style="position:absolute;left:0;top:0;z-index:5">${gl('back','back')}</button><img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:60px;height:62px;margin-left:8px;flex:none"><div class="bubble sk" style="border-radius:20px">I wrote down everything you love. Check it over!</div></div>
     <div class="notebook sk"><div class="rings">${'<i></i>'.repeat(14)}</div>
-      <h2 class="h2" style="font-size:20px">${esc(nm)}’s notes about you</h2><span class="cap">Tap any line to change it</span>
-      ${rows.map(([k,v])=>`<div class="nline"><div class="between"><b>${PW[k]}</b><button class="cap" data-act="editpref" data-k="${k}" style="font:600 12px var(--fd)">edit</button></div><div class="chips">${v.map(x=>`<span class="chip sk on sm2">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>
+      <h2 class="h2" style="font-size:var(--t-heading)">${esc(nm)}’s notes about you</h2><span class="cap">Tap any line to change it</span>
+      ${rows.map(([k,v])=>`<div class="nline"><div class="between"><b>${PW[k]}</b><button class="cap" data-act="editpref" data-k="${k}" style="font:600 var(--t-micro) var(--fd)">edit</button></div><div class="chips">${v.map(x=>`<span class="chip sk on sm2">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>
   </main>
   <div class="sticky">${btn('Save my preferences','check','data-act="savepref"')}</div>`;
 };
@@ -183,7 +183,7 @@ SCREENS.ob11 = () => {
     <div class="row"><button class="ib sk" data-back aria-label="Back">${gl('back','back')}</button></div>
     <img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:70px;height:72px;margin:-8px 0 -6px 4px">
     <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>I sniffed out a spot in ${esc(c.area)} you might love: ${esc(c.desc.replace(/\.$/,''))}!<i class="tri"></i></div>
-    <div style="text-align:center;margin-top:6px"><span class="signboard sk" style="font-size:17px">${esc(nm.toUpperCase())}’S FIRST PICK</span></div>
+    <div style="text-align:center;margin-top:6px"><span class="signboard sk" style="font-size:var(--t-body)">${esc(nm.toUpperCase())}’S FIRST PICK</span></div>
     ${window.UI.ccard(c,0,{go:'cafe'})}
     <div style="text-align:center"><span class="mpill sk"><img src="a/d-sparkle.svg" alt="" style="width:14px">Matches: ${esc(m)}</span></div>
   </main>
