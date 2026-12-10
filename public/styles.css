@@ -18,16 +18,20 @@
 html,body{margin:0;height:100%}
 body{background:#E9DCC4;font:600 16px/1.4 var(--nu);color:var(--cocoa);overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-img{display:block}
+img{display:block;-webkit-user-drag:none}
+#phone{-webkit-user-select:none;user-select:none}
+#phone input{-webkit-user-select:text;user-select:text}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- device ---------- */
-#stage{height:100%;display:grid;place-items:center}
-#phone{position:relative;width:393px;height:852px;border-radius:44px;overflow:hidden;background:var(--oat);
+#stage{height:100%;display:grid;place-items:center;overflow:hidden}
+#stage{position:relative}
+#phone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transform-origin:center center}
+#phone{width:393px;height:852px;border-radius:44px;overflow:hidden;background:var(--oat);
   box-shadow:0 0 0 10px #3a2a20,0 0 0 12px #6b4a3a,0 30px 60px rgba(60,40,25,.35)}
-@media (max-width:520px),(max-height:700px){
+@media (max-width:520px){
   body{background:var(--oat)}
-  #phone{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  #phone{position:relative;left:auto;top:auto;transform:none!important;width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
   .sbar{display:none!important}
   .scr{padding-top:env(safe-area-inset-top)}
 }

@@ -101,7 +101,7 @@ SCREENS.map.after = (p) => {
   let pos = clamp(target); c.style.transform = `translate(${pos.x}px,${pos.y}px)`;
   let start = null, moved = false;
   v.addEventListener('pointerdown', e => { start = {x:e.clientX, y:e.clientY, px:pos.x, py:pos.y}; moved = false; });
-  v.addEventListener('pointermove', e => { if(!start) return; const dx=e.clientX-start.x, dy=e.clientY-start.y; if(!moved && Math.hypot(dx,dy)>6){ moved=true; try{v.setPointerCapture(e.pointerId)}catch(_){} }
+  v.addEventListener('pointermove', e => { if(!start) return; const k=window.PHONE_SCALE||1, dx=(e.clientX-start.x)/k, dy=(e.clientY-start.y)/k; if(!moved && Math.hypot(dx,dy)>6){ moved=true; try{v.setPointerCapture(e.pointerId)}catch(_){} }
     if(moved){ pos = clamp({x:start.px+dx, y:start.py+dy}); c.style.transform = `translate(${pos.x}px,${pos.y}px)`; } });
   const end = () => { if(start && moved){ S.mapPos = pos; v.querySelectorAll('.mk').forEach(m=>{m.dataset.drag='1'; setTimeout(()=>m.dataset.drag='',50);}); } start = null; };
   v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);

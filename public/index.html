@@ -13,6 +13,18 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div id="stage"><div id="phone" aria-live="polite"></div></div>
+<script>
+// Scale the phone frame down to fit shorter laptop windows (real phones get the full screen instead).
+(function(){
+  const ph = document.getElementById('phone');
+  function fit(){
+    if(innerWidth <= 520){ ph.style.transform=''; window.PHONE_SCALE=1; return; }
+    const s = Math.min(1, (innerHeight - 40) / 876, (innerWidth - 40) / 417);
+    ph.style.transform = `translate(-50%,-50%) scale(${s})`; window.PHONE_SCALE = s;
+  }
+  fit(); addEventListener('resize', fit);
+})();
+</script>
 <p class="proto">Prototype · sample data</p>
 <script src="data.js"></script>
 <script src="app.js"></script>

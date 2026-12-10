@@ -207,7 +207,7 @@
 .mk.faded{opacity:.38}
 .mtop{position:absolute;left:0;right:0;top:54px;padding:0 24px;z-index:10;pointer-events:none}
 .mtop>*{pointer-events:auto}
-@media (max-width:520px),(max-height:700px){.mtop{top:calc(env(safe-area-inset-top) + 8px)}}
+@media (max-width:520px){.mtop{top:calc(env(safe-area-inset-top) + 8px)}}
 .msearch{display:flex;align-items:center;gap:10px;height:56px;border-radius:30px;background:var(--butter);padding:0 8px 0 7px}
 .mst{flex:1;text-align:left;font:600 16px var(--nu);color:var(--caramel);height:100%}
 .mcount{display:inline-block;background:var(--butter);border-radius:16px;padding:4px 12px;font:600 13px var(--fd)}
