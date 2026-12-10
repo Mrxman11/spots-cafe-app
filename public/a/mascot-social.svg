@@ -1,0 +1,97 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="&#240;&#159;&#167;&#169; Cozy Components">
+<g id="Mascot/Social Regular">
+<path id="Sticker edge" opacity="0.6" d="M56.0762 11.457H58.2959L58.5127 12.7578H61.4873L61.7041 11.457H63.9238L64 11H75L75.0762 11.457H77.2959L77.5127 12.7578H79.2432L79.4502 14H84L84.291 14.457H86.2959L86.8213 15.2822L99 16L98.9502 16.3184L101.296 16.457L101.114 17.6318L103.243 17.7578L102.957 19.6104L104.543 19.7041L104.196 21.9521L105 22L102.522 38.1006L103.543 39.7041L103.164 40.6865L104 42L103.277 43.8779L103.543 44.2959L93.543 70.2959H92.9922L92.46 71.6787L96 100H95.2559L95.543 102.296H94L94.2432 104.243H92.1338L92.2959 105.544H89.9434L90 106H83.543V108.296H82.2432V110.243H80.2959V111.544H78V112H66V111.544H63.7041V110.243H61.7578V108.296H60.457V106H59.543V108.296H58.2432V110.243H56.2959V111.544H54V112H42V111.544H39.7041V110.243H37.7578V108.296H36.457V106H30L30.0566 105.544H27.7041L27.8662 104.243H25.7578L26.001 102.296H24.457L24.7441 100H24L27.54 71.6768L27.0088 70.2959H26.457L16.457 44.2959L16.7217 43.8779L16 42L16.835 40.6865L16.457 39.7041L17.4756 38.1006L15 22L15.8027 21.9521L15.457 19.7041L17.042 19.6104L16.7578 17.7578L18.8848 17.6318L18.7041 16.457L21.0488 16.3184L21 16L33.1777 15.2822L33.7041 14.457H35.709L36 14H40.5508L40.7578 12.7578H42.4873L42.7041 11.457H44.9238L45 11H56L56.0762 11.457Z" fill="#C7A380"/>
+<path id="Sticker backing" d="M56.0566 12.8428H57.7217L57.8848 13.8184H59.1816L59.4248 15.2783H60.5752L60.8184 13.8184H62.1162L62.2783 12.8428H63.9434L64 12.5H75L75.0566 12.8428H76.7217L76.8848 13.8184H78.1816L78.4248 15.2783H79.1572L79.1943 15.5H84L84.2178 15.8428H85.7217L86.2998 16.752L99 17.5L98.9629 17.7383L100.722 17.8428L100.585 18.7236L102.182 18.8184L101.967 20.208L103.157 20.2783L102.897 21.9639L103.5 22L100.973 38.417L102.157 40.2783L101.873 41.0156L102.5 42L101.957 43.4092L102.157 43.7227L92.1572 69.7227H91.7432L91.1816 71.1826H90.8975L94.5 100H93.9424L94.1572 101.723H92.999L93.1816 103.183H91.5996L91.7217 104.157H89.957L90 104.5H82.5V106H82.1572V107.723H81.1816V109.183H79.7217V110.157H78V110.5H66V110.157H64.2783V109.183H62.8184V107.723H61.8428V106H61.5V104.5H58.5V106H58.1572V107.723H57.1816V109.183H55.7217V110.157H54V110.5H42V110.157H40.2783V109.183H38.8184V107.723H37.8428V106H37.5V104.5H30L30.043 104.157H28.2783L28.4004 103.183H26.8184L27.001 101.723H25.8428L26.0576 100H25.5L29.1025 71.1826H28.8184L28.2568 69.7227H27.8428L17.8428 43.7227L18.042 43.4092L17.5 42L18.126 41.0146L17.8428 40.2783L19.0254 38.418L16.5 22L17.1016 21.9639L16.8428 20.2783L18.0312 20.208L17.8184 18.8184L19.4131 18.7236L19.2783 17.8428L21.0361 17.7383L21 17.5L33.6982 16.752L34.2783 15.8428H35.7812L36 15.5H40.8057L40.8428 15.2783H41.5752L41.8184 13.8184H43.1162L43.2783 12.8428H44.9434L45 12.5H56L56.0566 12.8428Z" fill="white"/>
+<path id="Vector" d="M34 68H86L90 100H30L34 68Z" fill="#F7CD45"/>
+<g id="Clip path group">
+<mask id="mask0_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="30" y="68" width="60" height="32">
+<g id="c22">
+<path id="Vector_2" d="M34 68H86L90 100H30L34 68Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_1)">
+<path id="Vector_3" d="M74 0H130V130H70L74 0Z" fill="#DDB02C"/>
+</g>
+</g>
+<path id="Vector_4" d="M34 68H86L90 100H30L34 68Z" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_5" d="M42 99H54V106H42V99Z" fill="#F2994A" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_6" d="M66 99H78V106H66V99Z" fill="#F2994A" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_7" d="M22 42L36 20H84L98 42L88 68H32L22 42Z" fill="#F7CD45"/>
+<g id="Clip path group_2">
+<mask id="mask1_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="22" y="20" width="76" height="48">
+<g id="c23">
+<path id="Vector_8" d="M22 42L36 20H84L98 42L88 68H32L22 42Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask1_0_1)">
+<path id="Vector_9" d="M80 0H130V130H76L80 0Z" fill="#DDB02C"/>
+</g>
+</g>
+<path id="Vector_10" d="M22 42L36 20H84L98 42L88 68H32L22 42Z" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_11" d="M38 21L21 22L25 48L38 21Z" fill="#D69A64"/>
+<g id="Clip path group_3">
+<mask id="mask2_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="21" y="21" width="17" height="27">
+<g id="c24">
+<path id="Vector_12" d="M38 21L21 22L25 48L38 21Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask2_0_1)">
+<path id="Vector_13" d="M0 36H130V130H0V36Z" fill="#B97C4C"/>
+</g>
+</g>
+<path id="Vector_14" d="M38 21L21 22L25 48L38 21Z" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_15" d="M82 21L99 22L95 48L82 21Z" fill="#D69A64"/>
+<g id="Clip path group_4">
+<mask id="mask3_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="82" y="21" width="17" height="27">
+<g id="c25">
+<path id="Vector_16" d="M82 21L99 22L95 48L82 21Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask3_0_1)">
+<path id="Vector_17" d="M0 36H130V130H0V36Z" fill="#B97C4C"/>
+</g>
+</g>
+<path id="Vector_18" d="M82 21L99 22L95 48L82 21Z" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_19" d="M32 40V46.5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_20" d="M88 40V46.5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_21" d="M54.5 50H65.5L66.5 54L60 57L53.5 54L54.5 50Z" fill="#F2994A"/>
+<g id="Clip path group_5">
+<mask id="mask4_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="53" y="50" width="14" height="7">
+<g id="c26">
+<path id="Vector_22" d="M54.5 50H65.5L66.5 54L60 57L53.5 54L54.5 50Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask4_0_1)">
+<path id="Vector_23" d="M0 54H130V130H0V54Z" fill="#DA7E35"/>
+</g>
+</g>
+<path id="Vector_24" d="M54.5 50H65.5L66.5 54L60 57L53.5 54L54.5 50Z" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_25" d="M55.5 54H64.5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_26" d="M56 20H64" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_27" d="M45 17H56L57 23L51 28L44 23L45 17Z" fill="#543728" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_28" d="M75 17H64L63 23L69 28L76 23L75 17Z" fill="#543728" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_29" d="M47 19H50L47 23V19Z" fill="#FFF8EB"/>
+<path id="Vector_30" d="M50 19H47L50 23V19Z" fill="#FFF8EB"/>
+<path id="Vector_31" d="M62 74L63 66L72 62" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_32" d="M62 74L63 66L72 62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#E07A7A"/>
+<path id="Vector_33" d="M51 74H69L67 98H53L51 74Z" fill="#E6B88A"/>
+<g id="Clip path group_6">
+<mask id="mask5_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="51" y="74" width="18" height="24">
+<g id="c27">
+<path id="Vector_34" d="M51 74H69L67 98H53L51 74Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask5_0_1)">
+<path id="Vector_35" d="M62 0H130V130H58L62 0Z" fill="#D69A64"/>
+</g>
+</g>
+<path id="Vector_36" d="M51 74H69L67 98H53L51 74Z" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_37" d="M54 80L59 79L60 84L55 85L54 80Z" fill="#FFF8EB"/>
+<path id="Vector_38" d="M61 86L66 85V90L61 91V86Z" fill="#FFF8EB"/>
+<path id="Vector_39" d="M49 71H71L72 75.5H48L49 71Z" fill="#FFF8EB" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_40" d="M44 82L52 81V88L45 89L44 82Z" fill="#F7CD45" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+<path id="Vector_41" d="M76 82L68 81V88L75 89L76 82Z" fill="#F7CD45" stroke-width="2" stroke-linejoin="round" stroke="#543728"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,191 @@
+{
+const {esc, ic, gl, P, sbar, btn, toast, save, C} = window.UI;
+const SCREENS = window.SCREENS, ACTS = window.ACTS, NAV = window.NAV, S = window.S;
+const phone = document.getElementById('phone');
+
+C.ember = {id:'ember',name:'Ember & Oak',short:'Ember & Oak',area:'Williamsburg',walk:5,icon:'lantern',hours:"Open 'til 9pm",
+  desc:'Cozy lamps, deep chairs, outlets at every table.',resultLine:'Warm lamps and outlets everywhere.',pill:{t:'Soft buzz now',i:'bird'},status:'Cozy',quiet:true,loved:91,
+  price:'$$ · latte $5.5',seats:'Cozy · 34 seats',addr:'178 Grand St',sub:'Williamsburg · L at Bedford Av',good:{wifi:1,outlet:1,moon:1,sun:0,heart:1},map:{x:420,y:560}};
+
+const FRIENDS = {
+  spot:{title:'The Locked-in Regular',d:'Headphones on, cup in hand, laptop open. You treat cafés like a cozy office and always find the outlet.',name:'Spot',pers:'Locked-in Regular'},
+  sipper:{title:'The Slow Sipper',d:'Book in one paw, tea going cold. You like the corner chair and nobody rushing you.',name:'Pip',pers:'Slow Sipper'},
+  social:{title:'The Social Regular',d:'Knows the barista by name and the best table for six. Cafés are where your people are.',name:'Juniper',pers:'Social Regular'},
+  sweet:{title:'The Sweet Tooth',d:'Pastry case first, menu second. You judge a café by its almond croissant.',name:'Mochi',pers:'Sweet Tooth'},
+  pastry:{title:'The Pure Pastry',d:'In and out with something warm and flaky. The walk over is half the ritual.',name:'Bun',pers:'Pure Pastry'},
+};
+const NAMES = ['Spot','Pip','Juniper','Mochi','Biscuit','Fig','Clover','Bun','Maple','Pebble'];
+const PICK = {'Warm & cozy':'ember','Bright & airy':'sunny','Green & leafy':'garden','Quirky & arty':'owl'};
+const PW = {why:'Why you visit',must:'Must-haves',noise:'Noise',vibe:'Vibe',hoods:'Your clearings',loc:'Location'};
+
+/* ---- the conversation with Hopper ---- */
+const STEPS = [
+  {scene:'edge',paw:0,ph:'Say hi...',cap:'Tap a reply or type your own',
+   bot:()=>['Psst... over here!',"I'm Hopper, your guide. I'm looking for a café friend for you in these woods. Mind if I ask a few things on the way?"],
+   chips:['Sure, lead the way!','Who are you?'],single:1,
+   say:v=>v==='Who are you?'?'Who are you?':'Sure, lead the way!'},
+  {scene:'edge',paw:1,key:'why',ph:'Mostly heads-down work...',cap:'Tap any that fit, or tell me in your own words',
+   bot:(a)=>[a.who?'Just a frog who knows every café in these woods! Shall we? First stop: what brings you to cafés?':'Yay! First stop: what brings you to cafés?'],
+   chips:['Work solo','Take calls','Meet people','Read & relax','Coffee to go'],
+   say:v=>v.includes('Work solo')&&v.includes('Take calls')?'Mostly heads-down work, but I take calls most afternoons.':list(v)},
+  {scene:'deep',paw:2,key:'must',ph:'Or describe your must-haves...',cap:'Pick as many as you like',
+   bot:(a)=>[a.why.includes('Take calls')?"Calls in the afternoon, noted. I'll look for booths!":a.why.includes('Meet people')?"A social one! I'll find tables that fit everyone.":'Noted!','Now pack your satchel. What can’t you work without?'],
+   chips:['Wifi','Outlets','Restroom','Snacks','Sunlight','Big tables'],
+   say:v=>v.includes('Wifi')&&v.includes('Outlets')&&v.includes('Restroom')?'Wifi and outlets. And a clean bathroom, honestly.':list(v)},
+  {scene:'deep',paw:3,key:'noise',ph:'Type your answer...',cap:'Tap one or type your own',
+   bot:()=>['Smart packing. Listen... how loud is too loud?'],chips:['Library quiet','Soft buzz','Lively is fine'],single:1,
+   say:v=>({'Soft buzz':'A soft buzz. Total silence makes me nervous.','Library quiet':'Library quiet, please. I can hear a pin drop.','Lively is fine':'Lively is fine! I like a little chaos.'})[v]||v},
+  {scene:'deep',paw:4,key:'vibe',ph:'Type your answer...',cap:'Tap one or describe your dream spot',
+   bot:(a)=>[(a.noise==='Soft buzz'?'Same! ':'Got it! ')+'Pick a treasure from the path: what kind of place feels like home?'],
+   chips:['Warm & cozy','Bright & airy','Green & leafy','Quirky & arty'],single:1,
+   say:v=>({'Warm & cozy':'Warm and cozy. Wood tables, dim lamps, a good playlist.','Bright & airy':'Bright and airy. Big windows, lots of light.','Green & leafy':'Green and leafy. Plants everywhere, please.','Quirky & arty':'Quirky and arty. Mismatched chairs and art on the walls.'})[v]||v},
+  {scene:'deep',paw:5,key:'hoods',ph:'Or type any area...',cap:'Pick a few or type any neighborhood',
+   bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander?'],chips:['Williamsburg','Greenpoint','East Village','West Village','Bushwick'],
+   say:v=>v.length===2&&v.includes('Williamsburg')?`Williamsburg mostly, sometimes the ${v.find(x=>x!=='Williamsburg')}.`:list(v)},
+  {scene:'night',paw:6,key:'loc',ph:'Type your answer...',cap:'Only while the app is open. You can change this anytime.',
+   bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],chips:['Sure, follow me!','Maybe later'],single:1,say:v=>v},
+  {scene:'night',paw:6,ph:'Say something...',cap:'',bot:(a)=>[a.loc==='Maybe later'?"No worries, I'll use the clearings you picked. Shh... did you hear that? Something's rustling over there...":"Shh... did you hear that? Something's rustling over there..."],
+   chips:['Peek behind the bush'],single:1,say:v=>null},
+];
+const list = v => { if(!v.length) return ''; if(v.length===1) return v[0]+'.'; return v.slice(0,-1).join(', ')+' and '+v[v.length-1].toLowerCase()+'.'; };
+
+let ob = null;
+const fresh = () => ({step:0, log:[], sel:[], busy:false, ans:{why:[],must:[],noise:'',vibe:'',hoods:[],loc:'',who:false}, marks:[]});
+SCREENS.ob1 = (p) => {
+  if(!ob || p.fresh && ob.fresh!==p){ ob = fresh(); ob.fresh = p; }
+  const st = STEPS[ob.step];
+  return `<div class="obbg" style="background-image:url(a/scene-${st.scene}.jpg)"></div>${sbar(st.scene==='night')}
+  <header class="obh">${ob.step?`<button class="ib sk" data-act="obback" aria-label="Back">${gl('back','back')}</button>`:'<span style="width:44px"></span>'}
+    <div class="paws" aria-label="Step ${st.paw} of 6">${st.paw?[1,2,3,4,5,6].map(i=>`<img src="a/paw-${i<st.paw?'done':i===st.paw?'current':'upcoming'}.svg" alt="">`).join(''):''}</div>
+    <button class="skip ${st.scene==='night'?'lt':''}" data-act="obskip">Skip</button></header>
+  ${ob.rustle?bush():''}
+  <div class="clog oblog ${ob.rustle?'hush':''}" id="oblog" aria-live="polite"></div>
+  <div class="csug" id="obsug" ${ob.rustle?'hidden':''}></div>
+  <form class="composer sk" data-ob><img class="cb-m" src="a/mascot-hopper.svg" alt=""><input name="m" placeholder="${st.ph}" autocomplete="off" aria-label="Your answer">${ic('mic','s36')}<button class="send sk" aria-label="Send">${gl('send')}</button></form>`;
+};
+const bush = () => `<div class="bush ${ob.rustle===2?'peek':''}"><span class="rus r1">rustle</span><span class="rus r2">rustle...</span>
+  <img class="sil" src="a/mascot-${pickFriend()}.svg" alt="">
+  <svg viewBox="0 0 393 300" preserveAspectRatio="none"><g fill="#4E7A55"><ellipse cx="80" cy="190" rx="120" ry="90"/><ellipse cx="320" cy="190" rx="120" ry="90"/></g><g fill="#5F8C5E"><ellipse cx="200" cy="170" rx="150" ry="95"/><ellipse cx="60" cy="230" rx="110" ry="70"/><ellipse cx="340" cy="230" rx="110" ry="70"/></g>
+  <g fill="#7BA56E"><ellipse cx="150" cy="140" rx="34" ry="16" transform="rotate(-20 150 140)"/><ellipse cx="250" cy="150" rx="30" ry="14" transform="rotate(25 250 150)"/><ellipse cx="90" cy="190" rx="28" ry="12"/><ellipse cx="310" cy="200" rx="30" ry="13" transform="rotate(-15 310 200)"/><ellipse cx="200" cy="215" rx="34" ry="14"/></g></svg></div>`;
+function draw(){
+  const log = document.getElementById('oblog'); if(!log) return;
+  log.innerHTML = ob.log.map(m => m.u ? `<div class="um sk">${esc(m.t)}</div>` : `<div class="bm"><img class="av" src="a/mascot-hopper.svg" alt=""><div class="bb sk">${esc(m.t)}</div></div>`).join('')
+    + (ob.busy?`<div class="bm"><img class="av" src="a/mascot-hopper.svg" alt=""><div class="bb sk typing"><i></i><i></i><i></i></div></div>`:'');
+  const st = STEPS[ob.step], sug = document.getElementById('obsug');
+  sug.innerHTML = ob.busy ? '' : `${st.cap?`<span class="capp">${st.cap}</span>`:''}<div class="chips">${st.chips.map(c=>`<button class="chip sk ${ob.sel.includes(c)?'on':''}" data-act="obchip" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+    ${!st.single&&ob.sel.length?`<button class="chip sk donec" data-act="obdone">Done ${gl('arrow')}</button>`:''}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+function say(){
+  const st = STEPS[ob.step], msgs = st.bot(ob.ans); ob.busy = true; draw();
+  const next = () => { if(!document.getElementById('oblog')) return;
+    if(msgs.length){ ob.log.push({t:msgs.shift()}); draw(); setTimeout(next, msgs.length?800:400); } else { ob.busy=false; draw(); } };
+  setTimeout(next, 600);
+}
+function answer(vals, typed){
+  const st = STEPS[ob.step];
+  ob.marks[ob.step] = ob.log.length;
+  if(st.key){ ob.ans[st.key] = st.single ? (vals[0]||typed) : (vals.length?vals:[typed]); }
+  if(ob.step===0 && vals[0]==='Who are you?') ob.ans.who = true;
+  const text = typed || st.say(st.single?vals[0]:vals);
+  if(text) ob.log.push({u:1,t:text});
+  ob.sel = [];
+  if(st.key==='loc'){ if(vals[0]==='Sure, follow me!'){ return showPerm(); } S.location = false; }
+  if(ob.step === STEPS.length-1){ return rustle(); }
+  const prevScene = st.scene; ob.step++;
+  if(STEPS[ob.step].scene!==prevScene){ NAV.render(''); return; }
+  NAV.render('');
+}
+SCREENS.ob1.after = () => { if(ob.rustle) return draw(); const st=STEPS[ob.step]; const lastBot = ob.log.length && !ob.log[ob.log.length-1].u; if(!ob.busy && !lastBot) say(); else draw(); };
+function showPerm(){
+  const d = document.createElement('div'); d.className='perm-wrap';
+  d.innerHTML = `<div class="perm" role="dialog" aria-label="Location permission (mock)"><b>Allow “Café Finder” to use your location?</b><p>Spot uses it to show walk times and cafés near you. (Prototype: nothing is shared.)</p>
+    <button data-act="perm" data-v="1">Allow While Using App</button><button data-act="perm" data-v="0">Don’t Allow</button></div>`;
+  phone.appendChild(d);
+}
+ACTS.perm = (t) => { S.location = t.dataset.v==='1'; save(); document.querySelector('.perm-wrap')?.remove(); ob.step++; NAV.render(''); };
+function rustle(){ ob.rustle = 1; NAV.render(''); setTimeout(()=>{ if(!ob.rustle) return; ob.rustle = 2; const b=document.querySelector('.bush'); if(b) b.classList.add('peek'); }, 1300); setTimeout(()=>{ if(NAV.cur.name==='ob1' && ob.rustle) NAV.go('ob9'); }, 2900); }
+ACTS.obchip = (t) => { if(ob.busy) return; const st = STEPS[ob.step], c = t.dataset.c;
+  if(st.single) return answer([c]);
+  ob.sel.includes(c) ? ob.sel.splice(ob.sel.indexOf(c),1) : ob.sel.push(c); draw(); };
+ACTS.obdone = () => answer([...ob.sel]);
+ACTS.obback = () => { if(ob.busy) return; ob.rustle = 0; if(ob.step>0){ ob.step--; ob.log = ob.log.slice(0, ob.marks[ob.step] ?? ob.log.length); ob.sel=[]; NAV.render(''); } };
+ACTS.obskip = () => { S.onboarded = true; save(); NAV.go('home', {}, {reset:1}); };
+phone.addEventListener('submit', e => { const f = e.target.closest('[data-ob]'); if(!f) return; e.preventDefault(); if(ob.busy) return;
+  const v = f.m.value.trim(); const st = STEPS[ob.step];
+  if(!v){ if(!st.single && ob.sel.length) answer([...ob.sel]); return; }
+  f.m.value=''; answer(st.single ? [] : [...ob.sel], v); });
+
+/* ---- picking the friend ---- */
+function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
+  return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:a.noise||p.noise||'Soft buzz',
+    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||['Williamsburg','West Village','Bushwick'], loc:S.location?'While using the app':'Off'}; }
+function pickFriend(){ const p = prefs(), w = p.why.join(' ');
+  if(/Work|calls/.test(w)) return 'spot'; if(/Read/.test(w)) return 'sipper'; if(/Meet/.test(w)) return 'social';
+  if(p.must.includes('Snacks')) return 'sweet'; if(/Coffee to go/.test(w)) return 'pastry'; return 'spot'; }
+
+SCREENS.ob9 = () => {
+  const k = pickFriend(), f = FRIENDS[k], p = prefs();
+  if(!S.friendName || S.companionPicked!==k){ S.friendName = f.name; S.companionPicked = k; }
+  const chips = [p.noise==='Library quiet'?'Quiet corners':p.noise==='Lively is fine'?'Lively rooms':'Quiet corners', p.vibe==='Warm & cozy'?'Warm light':p.vibe==='Bright & airy'?'Big windows':p.vibe==='Green & leafy'?'Plants':'Art walls', p.noise.replace(' is fine','')];
+  return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
+  <main class="body stack" style="padding:0 24px 110px;align-items:center;position:relative;z-index:2">
+    <div class="row" style="width:100%;gap:16px">${'<button class="ib sk" data-back aria-label="Back">'+gl('back','back')+'</button>'}<span class="signboard sk">IT'S A FRIEND!</span></div>
+    <div class="bubble sk" style="align-self:flex-start;margin-top:12px;border-radius:20px">...hi! I've been looking for you.</div>
+    <div class="reveal"><img src="a/mascot-${k}.svg" alt="${f.title}"><img class="s1" src="a/d-sparkle.svg" alt=""><img class="s2" src="a/d-sparkle.svg" alt=""><img class="s3" src="a/g-heart.svg" alt=""></div>
+    <div class="found sk stitch"><div class="eyebrow" style="font-size:13px">You found</div><h2 class="h1" style="font-size:27px">${f.title}</h2><p>${f.d}</p>
+      <div class="chips" style="justify-content:center">${chips.map(c=>`<span class="chip sk on sm2">${c}</span>`).join('')}</div></div>
+    <div class="namef sk"><b>Name your friend</b><label class="nmi sk"><input id="fname" value="${esc(S.friendName)}" maxlength="14" aria-label="Friend's name"><button type="button" class="chip sk sm2" data-act="surprise"><img src="a/d-sparkle.svg" alt="" style="width:14px">Surprise me</button></label></div>
+  </main>
+  <div class="sticky">${btn(`Hi, ${esc(S.friendName)}!`,'a/paw-done','data-act="hifriend" id="hibtn"')}</div>`;
+};
+phone.addEventListener('input', e => { if(e.target.id==='fname'){ S.friendName = e.target.value.trim() || FRIENDS[pickFriend()].name; const b=document.querySelector('#hibtn .lb'); if(b) b.textContent = `Hi, ${S.friendName}!`; } });
+ACTS.surprise = () => { const n = NAMES.filter(x=>x!==S.friendName); S.friendName = n[Math.floor(Math.random()*n.length)]; NAV.render(''); };
+ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); save(); NAV.go('ob10'); };
+
+SCREENS.ob10 = () => {
+  const p = S.prefs || prefs(), nm = S.friendName || 'Spot';
+  const rows = [['why',p.why],['must',p.must],['noise',[p.noise]],['vibe',[p.vibe]],['hoods',p.hoods],['loc',[S.location?'While using the app':'Off']]];
+  return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
+  <main class="body stack g12" style="padding:0 24px 110px;position:relative;z-index:2">
+    <div class="msg-row"><button class="ib sk" data-back aria-label="Back" style="position:absolute;left:0;top:0;z-index:5">${gl('back','back')}</button><img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:60px;height:62px;margin-left:8px;flex:none"><div class="bubble sk" style="border-radius:20px">I wrote down everything you love. Check it over!</div></div>
+    <div class="notebook sk"><div class="rings">${'<i></i>'.repeat(14)}</div>
+      <h2 class="h2" style="font-size:20px">${esc(nm)}’s notes about you</h2><span class="cap">Tap any line to change it</span>
+      ${rows.map(([k,v])=>`<div class="nline"><div class="between"><b>${PW[k]}</b><button class="cap" data-act="editpref" data-k="${k}" style="font:600 12px var(--fd)">edit</button></div><div class="chips">${v.map(x=>`<span class="chip sk on sm2">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>
+  </main>
+  <div class="sticky">${btn('Save my preferences','check','data-act="savepref"')}</div>`;
+};
+const OPTS = {why:STEPS[1].chips, must:STEPS[2].chips, noise:STEPS[3].chips, vibe:STEPS[4].chips, hoods:STEPS[5].chips, loc:['While using the app','Off']};
+ACTS.editpref = (t) => { const k = t.dataset.k, p = S.prefs = S.prefs || prefs(); const single = ['noise','vibe','loc'].includes(k);
+  const cur = k==='loc' ? [S.location?'While using the app':'Off'] : single ? [p[k]] : p[k];
+  const d = document.createElement('div'); d.className='editw';
+  d.innerHTML = `<div class="dim" data-act="editclose"></div><section class="sheet sk"><div class="grab"></div><h2 class="h2">${PW[k]}</h2><p class="cap">${single?'Pick one':'Pick as many as you like'}</p>
+    <div class="chips">${OPTS[k].map(o=>`<button class="chip sk ${cur.includes(o)?'on':''}" data-act="editopt" data-k="${k}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div style="height:16px"></div>${btn('Done','check','data-act="editclose"')}</section>`;
+  phone.appendChild(d); };
+ACTS.editopt = (t) => { const {k,o} = t.dataset, p = S.prefs;
+  if(k==='loc'){ S.location = o!=='Off'; }
+  else if(['noise','vibe'].includes(k)) p[k] = o;
+  else { const a = p[k]; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); }
+  save(); document.querySelector('.editw')?.remove(); NAV.render(''); ACTS.editpref({dataset:{k}}); };
+ACTS.editclose = () => { document.querySelector('.editw')?.remove(); };
+ACTS.savepref = () => { S.prefs = S.prefs || prefs(); save(); NAV.go('ob11'); };
+
+SCREENS.ob11 = () => {
+  const p = S.prefs || prefs(), nm = S.friendName || 'Spot', c = C[PICK[p.vibe]||'ember'];
+  const why = {'Warm & cozy':'warm lamps','Bright & airy':'big sunny windows','Green & leafy':'plants everywhere','Quirky & arty':'mismatched chairs'}[p.vibe]||'warm lamps';
+  const m = [p.vibe.replace('&','&').toLowerCase(), p.noise.toLowerCase().replace(' is fine',''), (p.must[0]||'wifi').toLowerCase()].join(' · ');
+  return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
+  <main class="body stack g14" style="padding:0 24px 160px;position:relative;z-index:2">
+    <div class="row"><button class="ib sk" data-back aria-label="Back">${gl('back','back')}</button></div>
+    <img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:70px;height:72px;margin:-8px 0 -6px 4px">
+    <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>I sniffed out a spot you'll love: ${why}, ${p.noise==='Lively is fine'?'a lively room':p.noise.toLowerCase()} and ${p.must.includes('Outlets')?'outlets everywhere':(p.must[0]||'wifi').toLowerCase()}!<i class="tri"></i></div>
+    <div style="text-align:center;margin-top:6px"><span class="signboard sk" style="font-size:17px">${esc(nm.toUpperCase())}’S FIRST PICK</span></div>
+    ${window.UI.ccard(c,0,{go:'cafe'})}
+    <div style="text-align:center"><span class="mpill sk"><img src="a/d-sparkle.svg" alt="" style="width:14px">Matches: ${esc(m)}</span></div>
+  </main>
+  <div class="sticky" style="bottom:70px">${btn('Save to My Spots','a/g-heart',`data-act="firstsave" data-id="${c.id}"`)}</div>
+  <button class="txtbtn" data-act="obhome" style="position:absolute;bottom:22px;left:0;z-index:20">Take me home</button>`;
+};
+ACTS.firstsave = (t) => { S.saved[t.dataset.id] = true; S.onboarded = true; save(); toast('Saved to My Spots'); setTimeout(()=>NAV.go('home',{},{reset:1}), 600); };
+ACTS.obhome = () => { S.onboarded = true; save(); NAV.go('home',{},{reset:1}); };
+}

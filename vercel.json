@@ -1,0 +1,4 @@
+{
+  "outputDirectory": "public",
+  "functions": { "api/spot.js": { "maxDuration": 15 } }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "spots-cafe-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Coded prototype of Spot's Café, a cozy AI café finder for NYC remote workers.",
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
