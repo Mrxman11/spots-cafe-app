@@ -3,7 +3,10 @@
 // asks Gemini, and returns Spot's reply as JSON. The key never reaches the browser.
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean);
+// Tried in order. Fast, widely available models first; set GEMINI_MODEL in Vercel to force one.
+const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].filter(Boolean))];
+const CALL_TIMEOUT_MS = 9000;   // give up on one Gemini call after this
+const TOTAL_BUDGET_MS = 24000;  // stop trying new models after this (function limit is 30s)
 const LIMIT_PER_HOUR = Number(process.env.SPOT_LIMIT_PER_HOUR || 40);
 const hits = new Map(); // best-effort per-visitor limit (resets when the function restarts)
 
@@ -33,40 +36,57 @@ function limited(id){
 }
 const clip = (s, n) => String(s ?? '').slice(0, n);
 
-async function ask(model, body){
-  const r = await fetch(`${API}/${encodeURIComponent(model)}:generateContent`, {
-    method:'POST', headers:{'content-type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY}, body:JSON.stringify(body)
-  });
-  return r;
+async function ask(model, body, ms){
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  try{
+    return await fetch(`${API}/${encodeURIComponent(model)}:generateContent`, {
+      method:'POST', signal:ctl.signal,
+      headers:{'content-type':'application/json','x-goog-api-key':String(process.env.GEMINI_API_KEY).trim()}, body:JSON.stringify(body)
+    });
+  }finally{ clearTimeout(timer); }
 }
 
-// Gemini 3+ "thinks" before answering, and thinking counts toward the output limit.
-// Keep thinking low (Spot's replies are short) and leave plenty of room for the reply.
-// If a model doesn't accept thinkingLevel, retry the same model without it.
-async function generate(body){
+// Newer Gemini models "think" before answering, and thinking counts toward the output limit.
+// Ask for low thinking (Spot's replies are short); if a model rejects that setting, retry without it.
+// Every call has a time limit, and on timeouts, quota (429) or unknown models we move to the next model.
+async function generate(body, log = []){
+  const t0 = Date.now();
   let last = {status:0, reason:'no model tried', model:''};
   for(const model of MODELS){
     for(const withThinking of [true, false]){
+      const left = TOTAL_BUDGET_MS - (Date.now() - t0);
+      if(left < 2000) return {ok:false, ...last, reason:(last.reason + ' | ran out of time').trim(), log};
       const b = structuredClone(body);
+      b.generationConfig = b.generationConfig || {};
       if(withThinking) b.generationConfig.thinkingConfig = {thinkingLevel:'low'};
-      const r = await ask(model, b);
+      const t = Date.now();
+      let r;
+      try{ r = await ask(model, b, Math.min(CALL_TIMEOUT_MS, left)); }
+      catch(e){
+        last = {status:0, model, reason: e.name === 'AbortError' ? 'timed out' : String(e.message || e)};
+        log.push({model, thinking:withThinking, status:0, ms:Date.now()-t, reason:last.reason});
+        break; // slow/unreachable: next model
+      }
       if(r.ok){
         const data = await r.json();
         const cand = data?.candidates?.[0];
         const text = cand?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
-        if(text.trim()) return {ok:true, model, text};
+        log.push({model, thinking:withThinking, status:200, ms:Date.now()-t, empty:!text.trim()});
+        if(text.trim()) return {ok:true, model, text, log};
         last = {status:200, model, reason:`empty reply (finishReason: ${cand?.finishReason || data?.promptFeedback?.blockReason || 'none'})`};
-        continue; // try again without thinking settings
+        continue;
       }
-      const t = await r.text();
-      last = {status:r.status, model, reason:t.slice(0, 300)};
-      console.error('gemini', model, withThinking ? '(thinking low)' : '', r.status, t.slice(0, 300));
-      if(r.status === 400 && /thinking/i.test(t)) continue;   // thinking setting not supported: retry without it
-      break;                                                   // other errors: try the next model (or stop)
+      const txt = await r.text();
+      last = {status:r.status, model, reason:txt.slice(0, 300)};
+      log.push({model, thinking:withThinking, status:r.status, ms:Date.now()-t, reason:txt.slice(0, 160)});
+      console.error('gemini', model, withThinking ? '(thinking low)' : '', r.status, txt.slice(0, 300));
+      if(r.status === 400 && /thinking/i.test(txt)) continue; // setting not supported: same model without it
+      break;
     }
-    if(last.status && ![404, 400, 200].includes(last.status)) break; // auth/quota errors won't change with another model
+    // A bad or blocked key won't work with any model, so stop early for those.
+    if(last.status === 401 || last.status === 403 || (last.status === 400 && /API key/i.test(last.reason))) break;
   }
-  return {ok:false, ...last};
+  return {ok:false, ...last, log};
 }
 
 export default async function handler(req, res){
@@ -76,7 +96,10 @@ export default async function handler(req, res){
     if(!('check' in (req.query || {}))) return res.status(200).json({ok: !!process.env.GEMINI_API_KEY});
     if(!process.env.GEMINI_API_KEY) return res.status(200).json({ok:false, reason:'GEMINI_API_KEY is not set'});
     const g = await generate({contents:[{role:'user', parts:[{text:'Reply with the JSON {"messages":["hi"]}'}]}], generationConfig:{responseMimeType:'application/json', maxOutputTokens:2048}});
-    return res.status(200).json(g.ok ? {ok:true, model:g.model, reply:g.text.slice(0,120)} : {ok:false, model:g.model, status:g.status, reason:g.reason});
+    const k = String(process.env.GEMINI_API_KEY).trim();
+    const key = {length:k.length, starts:k.slice(0, 4), hadSpaces: k !== process.env.GEMINI_API_KEY};
+    return res.status(200).json(g.ok ? {ok:true, model:g.model, reply:g.text.slice(0,120), tries:g.log, key}
+                                     : {ok:false, model:g.model, status:g.status, reason:g.reason, tries:g.log, key});
   }
   if(req.method !== 'POST') return res.status(405).json({error:'POST only'});
   if(!process.env.GEMINI_API_KEY) return res.status(503).json({error:'no_key'});
