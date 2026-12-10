@@ -4,8 +4,9 @@
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 // Tried in order. Fast, widely available models first; set GEMINI_MODEL in Vercel to force one.
-const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].filter(Boolean))];
-const CALL_TIMEOUT_MS = 9000;   // give up on one Gemini call after this
+// (Google retired the 2.5 models for new keys in late 2026 and points to 3.5.)
+const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest'].filter(Boolean))];
+const CALL_TIMEOUT_MS = 12000;   // give up on one Gemini call after this
 const TOTAL_BUDGET_MS = 24000;  // stop trying new models after this (function limit is 30s)
 const LIMIT_PER_HOUR = Number(process.env.SPOT_LIMIT_PER_HOUR || 40);
 const hits = new Map(); // best-effort per-visitor limit (resets when the function restarts)
@@ -47,7 +48,7 @@ async function ask(model, body, ms){
 }
 
 // Newer Gemini models "think" before answering, and thinking counts toward the output limit.
-// Ask for low thinking (Spot's replies are short); if a model rejects that setting, retry without it.
+// Ask for minimal thinking (fast) (Spot's replies are short); if a model rejects that setting, retry without it.
 // Every call has a time limit, and on timeouts, quota (429) or unknown models we move to the next model.
 async function generate(body, log = []){
   const t0 = Date.now();
@@ -58,7 +59,7 @@ async function generate(body, log = []){
       if(left < 2000) return {ok:false, ...last, reason:(last.reason + ' | ran out of time').trim(), log};
       const b = structuredClone(body);
       b.generationConfig = b.generationConfig || {};
-      if(withThinking) b.generationConfig.thinkingConfig = {thinkingLevel:'low'};
+      if(withThinking) b.generationConfig.thinkingConfig = {thinkingLevel:'minimal'};
       const t = Date.now();
       let r;
       try{ r = await ask(model, b, Math.min(CALL_TIMEOUT_MS, left)); }
@@ -79,7 +80,7 @@ async function generate(body, log = []){
       const txt = await r.text();
       last = {status:r.status, model, reason:txt.slice(0, 300)};
       log.push({model, thinking:withThinking, status:r.status, ms:Date.now()-t, reason:txt.slice(0, 160)});
-      console.error('gemini', model, withThinking ? '(thinking low)' : '', r.status, txt.slice(0, 300));
+      console.error('gemini', model, withThinking ? '(thinking minimal)' : '', r.status, txt.slice(0, 300));
       if(r.status === 400 && /thinking/i.test(txt)) continue; // setting not supported: same model without it
       break;
     }
