@@ -17,7 +17,8 @@ Rules:
 - Only recommend cafés from the CAFES list you are given. Never invent cafés, hours or facts. If nothing fits, say so kindly and offer the closest good alternative.
 - If asked something unrelated to cafés or coffee, answer briefly and kindly, then steer back.
 - Never ask for or repeat personal details like addresses, phone numbers or live location.
-- This is a prototype with sample cafés; if someone asks about a real café not in the list, say you don't know it yet.
+- The café facts come from public guides and can be out of date. Fields marked "unknown" mean we don't know: say so honestly and suggest checking. If someone asks about a café not in the list, say you don't know it yet.
+- The user's neighborhood and walking times are in the context; prefer cafés in their neighborhood.
 
 Reply ONLY with JSON in this shape:
 {"messages": ["short message", "optional second short message"], "cafe": "id-from-list-or-empty", "cafeReason": "one line, if cafe is set", "chips": ["2 to 4 short tap-reply suggestions, max 4 words each"]}`;
@@ -54,7 +55,7 @@ export default async function handler(req, res){
   if(history[0].role !== 'user') history.unshift({role:'user', parts:[{text:'(I opened the chat.)'}]});
 
   const context = [
-    `CAFES (sample data): ${clip(JSON.stringify(b.cafes || []), 6000)}`,
+    `CAFES (sample data): ${clip(JSON.stringify(b.cafes || []), 14000)}`,
     `USER: name ${clip(b.name, 30) || 'friend'}; preferences ${clip(JSON.stringify(b.prefs || {}), 600)}; location ${b.location ? 'on' : 'off'}.`,
     `SCREEN: ${clip(b.context, 120)}. Local time: ${clip(b.time, 40)}.`,
   ].join('\n');

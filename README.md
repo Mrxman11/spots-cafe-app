@@ -12,7 +12,9 @@ public/          the app (plain HTML, CSS and JavaScript; no build step)
   app.js         router, shared components, Home / Search / Filters / Results / Café / Check in / Review / Stamp
   tabs.js        Map, Passport, Me, Settings, Spot chats (+ the Gemini connection)
   onboarding.js  "Into the forest" onboarding with Hopper
-  data.js        sample cafés, menus, reviews and the scripted chats
+  cafes.csv      ← THE CAFÉ LIST. Edit this to add, fix or remove cafés
+  photos/        your café photos (see "Adding photos")
+  data.js        loads cafes.csv and turns it into what the screens use
   a/             icons, mascots and painted scenes exported from Figma
   f/             fonts (Fredoka and Nunito, SIL Open Font License)
 api/spot.js      Vercel serverless function that talks to Gemini (keeps the API key secret)
@@ -49,9 +51,39 @@ Change a variable, then redeploy (Vercel → Deployments → ⋯ → Redeploy) f
 
 Install the Vercel CLI (`npm i -g vercel`), then in this folder run `vercel dev`. Without the CLI you can also open `public/index.html` through any local web server. Spot will use the scripted chats.
 
+## Editing the café list
+
+All cafés live in `public/cafes.csv`. Open it in Google Sheets or Excel (File → Import), edit, then export as CSV and replace the file. You can also edit it right on GitHub, in the browser. Push the change and Vercel updates the site.
+
+| Column | What to put |
+|---|---|
+| `id` | short unique name, no spaces (`variety`) |
+| `neighborhood` | `chelsea` or `columbus` (adding a new one also needs an entry in `HOODS` in `data.js`) |
+| `avenue`, `street` | for the map and walk times: avenue number (7 = 7th Ave, use 6.5 for "between 6th and 7th") and street number (25 = W 25th St) |
+| `wifi`, `outlets`, `restroom` | `yes`, `no`, `limited` or `unknown` |
+| `laptops` | `welcome`, `okay`, `short stays`, `daytime only`, `no`, or a short note |
+| `noise` | `quiet`, `soft buzz`, `lively` or `unknown` |
+| `outdoor` | `yes` or `no` |
+| `good_for` | any of `work`, `meet`, `taste`, separated by commas |
+| `icon` | one of the icon names in `public/a/` (`cup`, `book`, `laptop`, `star`, `heart`, `fern`, `sun`, `paint`, `sparkle`…) |
+| `source_1`, `source_2` | where the info came from (shown on the café's Reviews tab) |
+| `last_checked` | the date you last checked it |
+
+Write `unknown` when you don't know. The app shows a "?" and Spot says it isn't sure, so it never guesses.
+
+The current 23 cafés (12 in Chelsea, 11 around Columbus Circle) come from public guides and listings checked on Dec 9, 2026. None are major chains. A few are small local NYC brands with more than one shop (marked in `local_multi_location`). **Hours and policies change, so visit or check before relying on them**, and update `last_checked`.
+
+## Adding photos
+
+1. Use photos you took yourself, or ones the café has given you permission to use. Don't copy photos from Google, Yelp or Instagram: they belong to whoever took them.
+2. Save them in `public/photos/`, named after the café's id, for example `public/photos/variety.jpg`. Keep them small, around 1200px wide.
+3. In `cafes.csv`, set that café's `photo` column to `photos/variety.jpg`.
+
+The café page, the cards and the map preview then show the photo instead of the icon placeholder.
+
 ## Prototype limits
 
-- The 12 cafés are made-up sample data. There's no Google Places data yet.
+- The café info comes from public guides and may be out of date. Busy-time charts and reviews start empty and would fill in from real check-ins.
 - Saved spots, stamps and onboarding answers are kept only in each visitor's browser.
 - iOS-only features (Home Screen widgets, Sign in with Apple, real notifications) aren't included. The location prompt during onboarding is a mock.
 - Gemini's free tier may use prompts to improve Google's products. Don't type anything private.

@@ -3,10 +3,6 @@ const {esc, ic, gl, P, sbar, btn, toast, save, C} = window.UI;
 const SCREENS = window.SCREENS, ACTS = window.ACTS, NAV = window.NAV, S = window.S;
 const phone = document.getElementById('phone');
 
-C.ember = {id:'ember',name:'Ember & Oak',short:'Ember & Oak',area:'Williamsburg',walk:5,icon:'lantern',hours:"Open 'til 9pm",
-  desc:'Cozy lamps, deep chairs, outlets at every table.',resultLine:'Warm lamps and outlets everywhere.',pill:{t:'Soft buzz now',i:'bird'},status:'Cozy',quiet:true,loved:91,
-  price:'$$ · latte $5.5',seats:'Cozy · 34 seats',addr:'178 Grand St',sub:'Williamsburg · L at Bedford Av',good:{wifi:1,outlet:1,moon:1,sun:0,heart:1},map:{x:420,y:560}};
-
 const FRIENDS = {
   spot:{title:'The Locked-in Regular',d:'Headphones on, cup in hand, laptop open. You treat cafés like a cozy office and always find the outlet.',name:'Spot',pers:'Locked-in Regular'},
   sipper:{title:'The Slow Sipper',d:'Book in one paw, tea going cold. You like the corner chair and nobody rushing you.',name:'Pip',pers:'Slow Sipper'},
@@ -15,7 +11,13 @@ const FRIENDS = {
   pastry:{title:'The Pure Pastry',d:'In and out with something warm and flaky. The walk over is half the ritual.',name:'Bun',pers:'Pure Pastry'},
 };
 const NAMES = ['Spot','Pip','Juniper','Mochi','Biscuit','Fig','Clover','Bun','Maple','Pebble'];
-const PICK = {'Warm & cozy':'ember','Bright & airy':'sunny','Green & leafy':'garden','Quirky & arty':'owl'};
+const VIBEWORDS = {'Warm & cozy':/cozy|couch|soup|snug|tiny|family|booth/i,'Bright & airy':/bright|light|window|airy|spacious/i,'Green & leafy':/plant|patio|leafy|ivy|garden|flower/i,'Quirky & arty':/art|gallery|flower|pastel|whimsical/i};
+function firstPick(p){
+  const h = S.hood, re = VIBEWORDS[p.vibe] || /cozy/;
+  const score = c => (re.test(c.seats+' '+c.desc+' '+c.knownFor) ? 4 : 0) + (p.must.includes('Wifi') && c.good.wifi ? 1 : 0) + (p.must.includes('Outlets') && c.good.outlet ? 1 : 0) + (p.must.includes('Restroom') && c.good.restroom ? 1 : 0)
+    + (p.noise==='Library quiet' && c.noise==='quiet' ? 2 : p.noise==='Soft buzz' && c.noise==='soft buzz' ? 2 : p.noise==='Lively is fine' && c.noise==='lively' ? 2 : 0) + (/Work|calls/.test(p.why.join(' ')) ? window.SCORE.work(c)/4 : 0);
+  return hoodCafes(h).sort((a,b) => score(b)-score(a) || a.walk-b.walk)[0];
+}
 const PW = {why:'Why you visit',must:'Must-haves',noise:'Noise',vibe:'Vibe',hoods:'Your clearings',loc:'Location'};
 
 /* ---- the conversation with Hopper ---- */
@@ -40,8 +42,8 @@ const STEPS = [
    chips:['Warm & cozy','Bright & airy','Green & leafy','Quirky & arty'],single:1,
    say:v=>({'Warm & cozy':'Warm and cozy. Wood tables, dim lamps, a good playlist.','Bright & airy':'Bright and airy. Big windows, lots of light.','Green & leafy':'Green and leafy. Plants everywhere, please.','Quirky & arty':'Quirky and arty. Mismatched chairs and art on the walls.'})[v]||v},
   {scene:'deep',paw:5,key:'hoods',ph:'Or type any area...',cap:'Pick a few or type any neighborhood',
-   bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander?'],chips:['Williamsburg','Greenpoint','East Village','West Village','Bushwick'],
-   say:v=>v.length===2&&v.includes('Williamsburg')?`Williamsburg mostly, sometimes the ${v.find(x=>x!=='Williamsburg')}.`:list(v)},
+   bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.'],chips:['Chelsea','Columbus Circle','Somewhere else'],
+   say:v=>v.length===2&&v.includes('Chelsea')?'Chelsea mostly, sometimes up by Columbus Circle.':list(v)},
   {scene:'night',paw:6,key:'loc',ph:'Type your answer...',cap:'Only while the app is open. You can change this anytime.',
    bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],chips:['Sure, follow me!','Maybe later'],single:1,say:v=>v},
   {scene:'night',paw:6,ph:'Say something...',cap:'',bot:(a)=>[a.loc==='Maybe later'?"No worries, I'll use the clearings you picked. Shh... did you hear that? Something's rustling over there...":"Shh... did you hear that? Something's rustling over there..."],
@@ -119,7 +121,7 @@ phone.addEventListener('submit', e => { const f = e.target.closest('[data-ob]');
 /* ---- picking the friend ---- */
 function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
   return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:a.noise||p.noise||'Soft buzz',
-    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||['Williamsburg','West Village','Bushwick'], loc:S.location?'While using the app':'Off'}; }
+    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||['Chelsea'], loc:S.location?'While using the app':'Off'}; }
 function pickFriend(){ const p = prefs(), w = p.why.join(' ');
   if(/Work|calls/.test(w)) return 'spot'; if(/Read/.test(w)) return 'sipper'; if(/Meet/.test(w)) return 'social';
   if(p.must.includes('Snacks')) return 'sweet'; if(/Coffee to go/.test(w)) return 'pastry'; return 'spot'; }
@@ -141,7 +143,8 @@ SCREENS.ob9 = () => {
 };
 phone.addEventListener('input', e => { if(e.target.id==='fname'){ S.friendName = e.target.value.trim() || FRIENDS[pickFriend()].name; const b=document.querySelector('#hibtn .lb'); if(b) b.textContent = `Hi, ${S.friendName}!`; } });
 ACTS.surprise = () => { const n = NAMES.filter(x=>x!==S.friendName); S.friendName = n[Math.floor(Math.random()*n.length)]; NAV.render(''); };
-ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); save(); NAV.go('ob10'); };
+ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); setHood(S.prefs.hoods); save(); NAV.go('ob10'); };
+function setHood(hs){ if(hs.includes('Columbus Circle') && !hs.includes('Chelsea')) S.hood='columbus'; else S.hood='chelsea'; }
 
 SCREENS.ob10 = () => {
   const p = S.prefs || prefs(), nm = S.friendName || 'Spot';
@@ -164,21 +167,22 @@ ACTS.editpref = (t) => { const k = t.dataset.k, p = S.prefs = S.prefs || prefs()
   phone.appendChild(d); };
 ACTS.editopt = (t) => { const {k,o} = t.dataset, p = S.prefs;
   if(k==='loc'){ S.location = o!=='Off'; }
+  else if(k==='hoods'){ const a = p.hoods; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); setHood(a); }
   else if(['noise','vibe'].includes(k)) p[k] = o;
-  else { const a = p[k]; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); }
+  else if(k!=='hoods'){ const a = p[k]; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); }
   save(); document.querySelector('.editw')?.remove(); NAV.render(''); ACTS.editpref({dataset:{k}}); };
 ACTS.editclose = () => { document.querySelector('.editw')?.remove(); };
 ACTS.savepref = () => { S.prefs = S.prefs || prefs(); save(); NAV.go('ob11'); };
 
 SCREENS.ob11 = () => {
-  const p = S.prefs || prefs(), nm = S.friendName || 'Spot', c = C[PICK[p.vibe]||'ember'];
+  const p = S.prefs || prefs(), nm = S.friendName || 'Spot', c = firstPick(p);
   const why = {'Warm & cozy':'warm lamps','Bright & airy':'big sunny windows','Green & leafy':'plants everywhere','Quirky & arty':'mismatched chairs'}[p.vibe]||'warm lamps';
   const m = [p.vibe.replace('&','&').toLowerCase(), p.noise.toLowerCase().replace(' is fine',''), (p.must[0]||'wifi').toLowerCase()].join(' · ');
   return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
   <main class="body stack g14" style="padding:0 24px 160px;position:relative;z-index:2">
     <div class="row"><button class="ib sk" data-back aria-label="Back">${gl('back','back')}</button></div>
     <img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:70px;height:72px;margin:-8px 0 -6px 4px">
-    <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>I sniffed out a spot you'll love: ${why}, ${p.noise==='Lively is fine'?'a lively room':p.noise.toLowerCase()} and ${p.must.includes('Outlets')?'outlets everywhere':(p.must[0]||'wifi').toLowerCase()}!<i class="tri"></i></div>
+    <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>I sniffed out a spot in ${esc(c.area)} you might love: ${esc(c.desc.replace(/\.$/,''))}!<i class="tri"></i></div>
     <div style="text-align:center;margin-top:6px"><span class="signboard sk" style="font-size:17px">${esc(nm.toUpperCase())}’S FIRST PICK</span></div>
     ${window.UI.ccard(c,0,{go:'cafe'})}
     <div style="text-align:center"><span class="mpill sk"><img src="a/d-sparkle.svg" alt="" style="width:14px">Matches: ${esc(m)}</span></div>

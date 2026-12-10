@@ -9,13 +9,14 @@ const now = new Date();
 const DAY = now.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase();
 const HOUR = now.getHours();
 const GREET = HOUR < 12 ? 'Good morning' : HOUR < 18 ? 'Good afternoon' : 'Good evening';
+const HOODNAME = () => window.HOODS[S.hood].name;
 const TIME = now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(' ',' ').replace(' ',' ');
 
 /* ================= state ================= */
 let S = {
-  saved:{paper:true,bluedoor:true,fern:true,moss:true,owl:true,kiln:true,sunny:true},
-  filters:{noise:'Library quiet',must:['Wifi','Outlets'],when:['Open now'],walk:'10 min'},
-  query:'', location:true, visited:['paper','moss'], name:'Sam', companion:'spot',
+  saved:{}, hood:'chelsea',
+  filters:{noise:'',must:['Wifi','Outlets'],when:[],walk:'10 min'},
+  query:'', location:true, visited:[], name:'Sam', companion:'spot',
   review:{}, prefs:null, onboarded:false
 };
 try{ const s = JSON.parse(localStorage.getItem('cafe-proto')||'null'); if(s) S = Object.assign(S, s); }catch(e){}
@@ -32,13 +33,14 @@ const buddy = (k) => `<button class="buddy sk" data-go="chat" data-p='${P({k})}'
 const pill = (t, i) => `<span class="pill sk">${ic(i,'s34')}${esc(t)}</span>`;
 const btn = (label, icon='arrow', attrs='') => `<button class="btn" ${attrs}><span class="well"><img src="${icon.includes('/')?icon:'a/'+(icon==='passport'?'passport':'g-'+icon)}.svg" alt=""></span><span class="lb">${label}</span></button>`;
 const heart = (id) => `<button class="hearttog" data-act="save" data-id="${id}" aria-label="Save">${ic(S.saved[id]?'g-heart':'heart','s22')}</button>`;
+const photoBox = (c, size=84) => c.photo ? `<span class="photo sk" style="width:${size}px;height:${size}px;background:url('${esc(c.photo)}') center/cover"></span>` : `<span class="photo sk" style="width:${size}px;height:${size}px">${ic(c.icon, size>60?'s40':'s28')}</span>`;
 const ccard = (c, rank, o={}) => `<button class="ccard sk" data-go="${o.go||'cafe'}" data-p='${P({id:c.id})}' style="${o.w?`width:${o.w}px`:''}">
   ${rank?`<span class="rank sk">${rank}</span>`:''}
-  <span class="photo sk">photo</span>
-  <span class="info"><span class="nm">${esc(c.name)}</span><span class="cap">${esc(c.area)} · ${c.walk} min walk</span>
+  ${photoBox(c)}
+  <span class="info"><span class="nm">${esc(c.name)}</span><span class="cap">${esc(c.cross.replace(/^(at|between) /,''))} · ${c.walk} min</span>
   <span class="ds">${esc(o.line||c.desc)}</span><span style="padding:4px 0 3px">${pill(o.pill?o.pill[0]:c.pill.t, o.pill?o.pill[1]:c.pill.i)}</span></span></button>`;
 const toast = (t) => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; phone.appendChild(d); setTimeout(()=>d.remove(),1800); };
-window.UI = {esc, ic, gl, P, sbar, mascot, backBtn, dock, buddy, pill, btn, ccard, toast, save, C};
+window.UI = {esc, ic, gl, P, sbar, mascot, backBtn, dock, buddy, pill, btn, ccard, photoBox, toast, save, C};
 
 /* ================= router ================= */
 const phone = document.getElementById('phone');
@@ -78,62 +80,70 @@ const ACTS = window.ACTS = {
 };
 
 /* ================= HOME ================= */
-SCREENS.home = () => `${sbar()}
+SCREENS.home = () => { const hc = window.ranked(S.hood,'work').slice(0,4);
+  return `${sbar()}
 <header class="hdr" style="padding-bottom:6px">
-  <div class="t"><div class="eyebrow">${DAY} · WILLIAMSBURG</div><h1 class="h1">${GREET}, ${esc(S.name)}!</h1></div>
+  <div class="t"><button class="eyebrow hoodbtn" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1">${GREET}, ${esc(S.name)}!</h1></div>
   <button class="ib sk" data-go="search" aria-label="Search">${gl('search')}</button>
   <button data-tab="me" aria-label="Profile">${ic('user')}</button>
 </header>
 <main class="body stack g14" style="padding-bottom:170px">
   <div class="msg-row">${mascot('mascot')}
-    <div class="bubble sk" style="width:250px">${S.location?"It's raining! Want a cozy spot with big windows?":"Location's off, so I'm showing Williamsburg. Cozy spots for a rainy day?"}</div>
+    <div class="bubble sk" style="width:250px">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing today?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}</div>
     <img src="a/cloud.svg" alt="" style="position:absolute;left:300px;bottom:-8px;width:40px;z-index:4"></div>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
   <h2 class="h2" style="margin-top:4px">What's the plan?</h2>
-  <div class="between">${[['work','laptop','Work','Laptop friendly'],['meet','people','Meet','Lively spots'],['taste','star','Taste','Best coffee']].map(([m,i,t,s])=>
+  <div class="between">${[['work','laptop','Work','Laptop friendly'],['meet','people','Meet','Catch up'],['taste','star','Taste','Best coffee']].map(([m,i,t,s])=>
     `<button class="tile sk stitch" data-go="mode" data-p='${P({m})}'>${ic(i,'s54')}<b>${t}</b><span class="cap">${s}</span></button>`).join('')}</div>
-  <div class="between" style="padding-top:4px"><h2 class="h2">${S.location?'Quiet near you right now':'Quiet in Williamsburg'}</h2><button class="link" data-go="results">See all</button></div>
-  <div class="hscroll">${['bluedoor','paper','fern'].map((id,i)=>ccard(C[id],i+1,{w:300})).join('')}</div>
+  <div class="between" style="padding-top:4px"><h2 class="h2">Good for working nearby</h2><button class="link" data-go="results">See all</button></div>
+  <div class="hscroll">${hc.map((c,i)=>ccard(c,i+1,{w:300})).join('')}</div>
 </main>
 <button class="chatbar sk" data-go="chat" data-p='${P({k:'home'})}'>${mascot('cb-m')}<span>Where to today?</span>${ic('mic','s36')}<span class="send sk">${gl('send')}</span></button>
-${dock('home')}`;
+${dock('home')}`; };
+ACTS.hood = () => { const ks = Object.keys(window.HOODS); S.hood = ks[(ks.indexOf(S.hood)+1)%ks.length]; S.mapPos = null; save(); toast('Showing '+HOODNAME()); render(''); };
 const locBanner = (t) => `<div class="locb sk">${ic('pin','s34')}<div style="flex:1"><b>Location is off</b><div>${t}</div></div><button class="chip sk sm2" data-act="loc">Turn on</button></div>`;
 ACTS.loc = () => { S.location = !S.location; save(); toast(S.location?'Location on':'Location off'); render(''); };
 
 /* ================= SEARCH ================= */
-const findHdr = (title='Find a café', eb=`${DAY} · WILLIAMSBURG`) => `<header class="hdr">${backBtn()}<div class="t"><div class="eyebrow">${eb}</div><h1 class="h1">${title}</h1></div></header>`;
+const findHdr = (title='Find a café', eb=`${DAY} · ${window.HOODS[S.hood].label}`) => `<header class="hdr">${backBtn()}<div class="t"><div class="eyebrow">${eb}</div><h1 class="h1">${title}</h1></div></header>`;
 const searchRow = (val, ph='Cafés, areas, vibes...') => `<form class="srow" data-search>
   <label class="field sk">${gl('search')}<input name="q" value="${esc(val||'')}" placeholder="${ph}" autocomplete="off" enterkeyhint="search" aria-label="Search cafés"></label>
   <button type="button" class="btn2 sk" data-go="filters">Filters</button></form>`;
-SCREENS.search = () => `${sbar()}${findHdr()}
+SCREENS.search = () => { const near = window.ranked(S.hood,'work').slice(0,3);
+  return `${sbar()}${findHdr()}
 <main class="body stack g14">
   ${searchRow(S.query)}
-  <div class="between"><h2 class="h2">Recent</h2><button class="cap" data-act="clearRecent" style="font:600 14px var(--fd)">Clear</button></div>
-  <div class="card sk stack" style="padding:10px 14px;gap:2px">${(S.noRecent?[]:[['quiet + outlets','Williamsburg · 9 results','quiet outlets'],['Blue Door Coffee','Greenpoint','Blue Door'],['open late','East Village · 6 results','late']]).map(([a,b,q])=>
-    `<button class="recent" data-act="runq" data-q="${q}">${ic('clock','s34')}<span style="flex:1;text-align:left"><b>${a}</b><span class="cap">${b}</span></span>${gl('arrow')}</button>`).join('')||'<p class="cap" style="margin:8px 0">No recent searches.</p>'}</div>
+  <div class="between"><h2 class="h2">Try these</h2><button class="cap" data-act="clearRecent" style="font:600 14px var(--fd)">${S.noRecent?'':'Clear'}</button></div>
+  <div class="card sk stack" style="padding:10px 14px;gap:2px">${(S.noRecent?[]:[['wifi + outlets',HOODNAME()+' · laptop spots','wifi outlets'],[near[0]?.name||'',near[0]?.area||'',near[0]?.short||''],['patio',HOODNAME()+' · outdoor seats','patio']]).map(([a,b,q])=>
+    `<button class="recent" data-act="runq" data-q="${esc(q)}">${ic('clock','s34')}<span style="flex:1;text-align:left"><b>${esc(a)}</b><span class="cap">${esc(b)}</span></span>${gl('arrow')}</button>`).join('')||'<p class="cap" style="margin:8px 0">No suggestions.</p>'}</div>
   <h2 class="h2" style="margin-top:6px">Quick filters</h2>
-  <div class="chips">${['Quiet now','Outlets','Open late','Call-friendly','Big tables','Pastries'].map(q=>`<button class="chip sk" data-act="runq" data-q="${q}">${q}</button>`).join('')}</div>
+  <div class="chips">${['Quiet','Outlets','Wifi','Patio','Food','Restroom'].map(q=>`<button class="chip sk" data-act="runq" data-q="${q}">${q}</button>`).join('')}</div>
   <div class="nudge sk">${mascot('nmg')}<span>Not sure what you want? Tell me about your day.</span><button class="chip sk" data-go="chat" data-p='${P({k:'home'})}'>Ask me</button></div>
-</main>${buddy('home')}${dock('home')}`;
+</main>${buddy('home')}${dock('home')}`; };
 ACTS.clearRecent = () => { S.noRecent = true; render(''); };
-ACTS.runq = (t) => { S.query = t.dataset.q; go('results'); };
+ACTS.runq = (t) => { S.query = t.dataset.q; S.filters = {noise:'',must:[],when:[],walk:''}; go('results'); };
 phone.addEventListener('submit', e => { const f = e.target.closest('[data-search]'); if(!f) return; e.preventDefault(); S.query = f.q.value.trim(); go('results', {}, {replace: NAV.cur.name==='results'}); });
 
 /* ================= FILTERS (sheet) ================= */
-const FG = {noise:['Noise',['Library quiet','Soft buzz','Lively'],1],must:['Must-haves',['Wifi','Outlets','Restroom','Big tables','Call booth'],0],
-  when:['When',['Open now','Open late','Weekend laptop OK'],0],walk:['Walk',['5 min','10 min','20 min'],1]};
+const FG = {noise:['Noise',['Quiet','Soft buzz','Lively'],1],must:['Must-haves',['Wifi','Outlets','Restroom','Patio','Food'],0],
+  when:['Laptops',['Laptops welcome'],0],walk:['Walk',['5 min','10 min','20 min'],1]};
 function matches(){
-  const f = S.filters, q = S.query.toLowerCase();
-  return Object.values(C).filter(c => {
-    if(q){ const words = q.split(/[\s·+,]+/).filter(Boolean); const hay = (c.name+' '+c.area+' '+c.desc+' '+c.resultLine+' '+c.pill.t+(c.quiet?' quiet':'')+(c.good.outlet?' outlets':'')+(c.good.wifi?' wifi':'')+(/(9|10|11)pm/.test(c.hours)?' late':'')+(c.booth?' call booth':'')).toLowerCase();
+  const f = S.filters, q = S.query.toLowerCase().trim();
+  const pool = q ? Object.values(C) : hoodCafes(S.hood);
+  return pool.filter(c => {
+    if(q){ const words = q.split(/[\s·+,]+/).filter(Boolean);
+      const hay = [c.name,c.area,c.addr,c.desc,c.tip,c.knownFor,c.food,c.seats,c.noise,c.good.wifi?'wifi':'',c.good.outlet?'outlets':'',c.outdoor?'patio outdoor':'',c.food?'food':'',c.good.restroom?'restroom bathroom':'',c.quiet?'quiet':''].join(' ').toLowerCase();
       if(!words.every(w => hay.includes(w) || (w.length>3 && hay.includes(w.slice(0,-1))))) return false; }
-    if(f.noise==='Library quiet' && !c.quiet) return false;
-    if(f.noise==='Lively' && c.quiet) return false;
+    if(f.noise==='Quiet' && c.noise!=='quiet') return false;
+    if(f.noise==='Soft buzz' && !(c.noise==='soft buzz'||c.noise==='quiet')) return false;
+    if(f.noise==='Lively' && c.noise!=='lively') return false;
     if(f.must.includes('Wifi') && !c.good.wifi) return false;
     if(f.must.includes('Outlets') && !c.good.outlet) return false;
-    if(f.must.includes('Call booth') && !c.booth) return false;
-    if(f.when.includes('Open late') && !/(9|10|11)pm/.test(c.hours)) return false;
-    if(f.walk && c.walk > parseInt(f.walk)) return false;
+    if(f.must.includes('Restroom') && !c.good.restroom) return false;
+    if(f.must.includes('Patio') && !c.outdoor) return false;
+    if(f.must.includes('Food') && !c.food) return false;
+    if(f.when.includes('Laptops welcome') && !/welcome|weekday|daytime|okay/.test(c.laptops)) return false;
+    if(f.walk && !q && c.walk > parseInt(f.walk)) return false;
     return true;
   }).sort((a,b)=>a.walk-b.walk);
 }
@@ -162,7 +172,7 @@ ACTS.fclear = () => { S.filters = {noise:'',must:[],when:[],walk:''}; S.query=''
 SCREENS.results = () => {
   const list = matches(), f = S.filters;
   const active = [f.noise, ...f.must, ...f.when, f.walk && (f.walk+' walk')].filter(Boolean);
-  const label = S.query || [f.noise==='Library quiet'?'quiet':f.noise.toLowerCase(), ...f.must.map(m=>m.toLowerCase())].filter(Boolean).join(' · ');
+  const label = S.query || [f.noise.toLowerCase(), ...f.must.map(m=>m.toLowerCase())].filter(Boolean).join(' · ');
   return `${sbar()}${findHdr()}
   <main class="body stack g14">
     ${searchRow(label)}
@@ -178,14 +188,13 @@ ACTS.fremove = (t) => { const v = t.dataset.v, f = S.filters;
   if(f.noise===v) f.noise=''; else if(v.endsWith(' walk')) f.walk=''; else { f.must=f.must.filter(x=>x!==v); f.when=f.when.filter(x=>x!==v); } save(); render(''); };
 
 /* ================= PREVIEW (sheet) ================= */
-const WHY = {paper:'Booth is free 2–4pm and outlets are at every table.',bluedoor:'Back room stays library-quiet till 1pm and has a phone booth.',moss:'Desk-height tables and wifi that held up on 97% of checks.'};
 SCREENS.preview = (p) => {
-  const c = C[p.id] || C.paper, base = hist.length>1 ? hist[hist.length-2] : {name:'results',p:{}};
+  const c = C[p.id] || Object.values(C)[0], base = hist.length>1 ? hist[hist.length-2] : {name:'results',p:{}};
   return `${SCREENS[base.name](base.p)}<div class="dim" data-back></div>
   <section class="sheet" aria-label="${esc(c.name)}"><button class="ib sk close" data-back aria-label="Close">${gl('back','down')}</button><div class="grab"></div>
-    <div class="row g14"><span class="photo sk">photo</span><div><h2 class="h1" style="font-size:28px">${esc(c.name)}</h2><div class="cap">${esc(c.area)} · ${c.walk} min walk · ${c.hours.replace("Open 'til",'open till')}</div></div></div>
+    <div class="row g14">${photoBox(c)}<div><h2 class="h1" style="font-size:26px">${esc(c.name)}</h2><div class="cap">${esc(c.addr)} · ${c.walk} min walk</div></div></div>
     <div class="row" style="margin:16px 0 14px;gap:6px">${pill(c.pill.t,c.pill.i)}${c.good.outlet?pill('Outlets','outlet'):''}</div>
-    <div class="why">${mascot('')}<div><div class="eyebrow" style="font-size:13px">Why it fits</div><div>${esc(WHY[c.id]||c.resultLine+' Matches your must-haves.')}</div></div></div>
+    <div class="why">${mascot('')}<div><div class="eyebrow" style="font-size:13px">Why it fits</div><div>${esc(c.desc)} ${esc(c.tip)}</div></div></div>
     <div style="height:16px"></div>${btn("I'm going",'arrow',`data-go="checkin" data-p='${P({id:c.id})}'`)}
     <div class="row" style="justify-content:center;margin-top:14px;gap:10px">
       <button class="chip sk" data-go="cafe" data-p='${P({id:c.id})}'>Full details</button>
@@ -196,20 +205,19 @@ SCREENS.preview = (p) => {
 
 /* ================= MODES: work / meet / taste ================= */
 SCREENS.mode = (p) => {
-  const m = window.MODES[p.m] || window.MODES.work, k = p.m || 'work';
+  const k = window.MODES[p.m] ? p.m : 'work', m = window.MODES[k], list = window.ranked(S.hood, k).slice(0,4);
   const sel = S['mode_'+k] ?? 0;
-  return `${sbar()}<header class="hdr">${backBtn()}<div class="t"><div class="eyebrow">NEAR WILLIAMSBURG · ${TIME}</div><h1 class="h1">${m.title}</h1></div></header>
+  return `${sbar()}<header class="hdr">${backBtn()}<div class="t"><div class="eyebrow">${window.HOODS[S.hood].label} · ${TIME}</div><h1 class="h1">${m.title}</h1></div></header>
   <main class="body stack g12">
     <div class="seg sk">${[['work','laptop','Work'],['meet','people','Meet'],['taste','star','Taste']].map(([x,i,l])=>
       `<button class="${x===k?'on':''}" data-go="mode" data-replace data-p='${P({m:x})}'><span class="si" style="--m:url(a/s-${i}.svg)"></span>${l}</button>`).join('')}</div>
     <div class="note"><img class="spark" src="a/d-sparkle.svg" alt="">${m.note}</div>
-    <div class="chips row" style="padding-bottom:4px">${m.chips.map((c,i)=>`<button class="chip sk ${i===sel?'on':''}" data-act="modechip" data-k="${k}" data-i="${i}">${c}</button>`).join('')}</div>
-    <div class="between"><span class="cap" style="font-size:14px">${m.count}</span><button class="cap" style="font:600 14px var(--fd)" data-go="map">Map</button></div>
-    ${m.cards.map((x,i)=>{const c=C[x.id]; return `<button class="mcard sk" data-go="preview" data-p='${P({id:c.id})}'>
-      <span class="row g12"><span class="photo sk" style="width:56px;height:56px"></span><span style="flex:1;text-align:left"><b class="h2">${esc(c.name)}</b><span class="cap" style="display:block">${esc(c.area)} · ${c.walk} min walk</span></span><span class="rank sk" style="position:static">${i+1}</span></span>
-      <span class="stats">${x.stats.map(([ii,l,v])=>`<span class="stat"><b>${ic(ii,'s18')}${l}</b><span>${v}</span></span>`).join('')}</span>
-      <span class="tip"><img class="spark" src="a/d-sparkle.svg" alt="">${x.tip}</span>
-      ${x.nope?`<span class="nope"><b>Doesn't count:</b>${x.nope.map(n=>`<i>${n}</i>`).join('')}</span>`:''}</button>`}).join('')}
+    <div class="between"><span class="cap" style="font-size:14px">${list.length} picks in ${HOODNAME()}</span><button class="cap" style="font:600 14px var(--fd)" data-go="map">Map</button></div>
+    ${list.map((c,i)=>`<button class="mcard sk" data-go="preview" data-p='${P({id:c.id})}'>
+      <span class="row g12">${photoBox(c,56)}<span style="flex:1;text-align:left"><b class="h2">${esc(c.name)}</b><span class="cap" style="display:block">${esc(c.cross)} · ${c.walk} min walk</span></span><span class="rank sk" style="position:static">${i+1}</span></span>
+      <span class="stats">${m.stats(c).map(([ii,l,v])=>`<span class="stat"><b>${ic(ii,'s18')}${l}</b><span>${esc(v)}</span></span>`).join('')}</span>
+      <span class="tip"><img class="spark" src="a/d-sparkle.svg" alt="">${esc(c.tip)}</span></button>`).join('')}
+    <p class="cap" style="text-align:center">From public guides, checked ${esc((Object.values(C)[0]||{}).checked||'')}. Things change, so check before you go.</p>
   </main>${buddy('home')}${dock('home')}`;
 };
 ACTS.modechip = (t) => { S['mode_'+t.dataset.k] = +t.dataset.i; render(''); };
@@ -220,64 +228,57 @@ const TICON = {info:'<svg viewBox="0 0 12 16"><rect width="12" height="16" rx="2
   menu:'<svg viewBox="0 0 16 16"><path d="M2 5h10v5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="currentColor"/><path d="M12 6h1.5a2 2 0 0 1 0 4H12" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5 1.5c0 1 1 1 1 2M8 1.5c0 1 1 1 1 2" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>',
   vibes:'<svg viewBox="0 0 16 16"><path d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8z" fill="currentColor"/></svg>',
   reviews:'<svg viewBox="0 0 16 15"><path d="M3 0h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7l-4 3v-3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z" fill="currentColor"/><rect x="4" y="4" width="8" height="1.6" rx=".8" fill="#FFF8EB"/><rect x="4" y="7" width="5" height="1.6" rx=".8" fill="#FFF8EB"/></svg>'};
+const mapsUrl = c => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.name + ' ' + c.addr + ' New York NY');
 SCREENS.cafe = (p) => {
-  const c = C[p.id] || C.paper, tab = p.tab || 'info', ph = S.photo||0;
-  return `<div class="hero">${sbar()}
+  const c = C[p.id] || Object.values(C)[0], tab = p.tab || 'info';
+  return `<div class="hero" ${c.photo?`style="background:url('${esc(c.photo)}') center/cover"`:''}>${sbar()}
     <div class="hero-top">${backBtn()}<span style="flex:1"></span>
       <button class="savetog sk ${S.saved[c.id]?'on':''}" data-act="save" data-id="${c.id}"><span>${S.saved[c.id]?'Saved':'Save'}</span><i>${ic(S.saved[c.id]?'g-heart':'heart','s22')}</i></button>
       <button class="ib sk" data-go="map" data-p='${P({sel:c.id})}' aria-label="Show on map">${gl('arrow','up')}</button></div>
-    <div class="ph-label"><b>café photos</b><span>${[0,1,2,3].map(i=>`<i class="${i===ph?'on':''}"></i>`).join('')}</span></div>
-    <button class="ib sk ph-prev" data-act="photo" data-d="-1" aria-label="Previous photo">${gl('back','back')}</button>
-    <button class="ib sk ph-next" data-act="photo" data-d="1" aria-label="Next photo">${gl('back','back fl')}</button>
-    <div class="nameplate sk"><i class="dot"></i><div style="flex:1"><b>${esc(c.name)}</b><span>${c.loved}% loved it · ${c.walk} min walk</span></div>
+    ${c.photo?'':`<div class="ph-label"><b>${ic(c.icon,'s54')}</b><span class="cap" style="color:var(--cocoa)">No photos yet</span></div>`}
+    <div class="nameplate sk"><i class="dot"></i><div style="flex:1"><b>${esc(c.short)}</b><span>${c.walk} min walk · ${esc(c.area)}</span></div>
       <button class="going sk push-s" data-go="checkin" data-p='${P({id:c.id})}'>I'm going ${gl('arrow')}</button></div>
     <div class="ftabs">${TABS.map(([k,l,bg])=>`<button class="ftab sk ${k===tab?'on':''}" style="--tb:${bg}" data-go="cafe" data-replace data-p='${P({id:c.id,tab:k})}'><span class="ti">${TICON[k]}</span>${l}</button>`).join('')}</div>
   </div>
   <main class="body drawer">${DRAWER[tab](c)}</main>
   ${buddy('cafe')}${dock('')}`;
 };
-ACTS.photo = (t) => { S.photo = ((S.photo||0) + +t.dataset.d + 4) % 4; render(''); };
+const SW = [['wifi','Wifi','wifi'],['outlet','Outlets','outlet'],['moon','Quiet','moon'],['sun','Patio','sun'],['door','Restroom','restroom']];
+const srcName = u => { try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } };
 const DRAWER = {
-  info: c => `<div class="facts">${[['clock','HOURS',c.hours],['walk','DISTANCE',c.walk+' min walk'],['cup','PRICE',c.price],['people','SEATING',c.seats]].map(([i,l,v])=>
+  info: c => `<p class="about">${esc(c.desc)}</p><div class="facts">${[['clock','HOURS',c.hours],['walk','DISTANCE',c.walk+' min walk'],['star','KNOWN FOR',c.knownFor||'Coffee'],['people','SEATING',c.seats]].map(([i,l,v])=>
       `<div class="fact">${ic(i,'s40')}<div><b>${l}</b><span>${esc(v)}</span></div></div>`).join('')}</div>
     <h3 class="flab" style="margin-top:16px">Good for</h3>
-    <div class="swatches">${[['wifi','Wifi','wifi'],['outlet','Outlets','outlet'],['moon','Quiet','moon'],['sun','Patio','sun'],['heart','Pets','heart']].map(([i,l,k])=>{const on=c.good[k];
-      return `<div class="sw ${on?'':'off'}"><span class="dotw">${ic(i,'s42')}${on?`<img class="chk" src="a/g-check.svg" alt="">`:''}</span><span>${on?l:'No '+l.toLowerCase()}</span></div>`}).join('')}</div>
-    <div class="addr sk"><div style="flex:1"><b>${esc(c.addr)}</b><span class="cap" style="display:block">${esc(c.sub)}</span></div>
-      <button class="pinbtn sk" data-go="map" data-p='${P({sel:c.id})}' aria-label="Map">${ic('pin','s28')}</button></div>`,
-  menu: c => { const cat = S.menuCat || 'Drinks', items = window.MENU[cat], cats = Object.keys(window.MENU), ci = cats.indexOf(cat);
-    return `<div class="segc">${cats.map(k=>`<button class="${k===cat?'on':''}" data-act="menucat" data-c="${k}">${k}</button>`).join('')}</div>
-    <div class="mgrid">${items.map(([i,n,pr,h])=>`<div class="mi">${h?`<span class="hb">${ic('g-heart','s18')}${h}</span>`:''}${ic(i,'s40')}<b>${n}</b><span>${pr}</span></div>`).join('')}</div>
-    <div class="pager sk"><button data-act="menucat" data-c="${cats[(ci+2)%3]}" aria-label="Previous">${gl('back','back')}</button><b>${ci+1} / 3</b><button data-act="menucat" data-c="${cats[(ci+1)%3]}" aria-label="Next">${gl('back','back fl')}</button></div>`; },
-  vibes: c => { const t = S.vibeT || 'Now', b = window.BUSY[t], max = 7, nowI = Math.min(11,Math.max(0,HOUR-7));
-    const head = {Now:['Some seats free','Usually a seat until 11am · packed 12–2'],Morning:['Easy to find a seat','Quiet until about 10am'],Afternoon:['Packed at lunch','Busiest 12–2, eases off by 3'],Evening:['Calm evenings','A few regulars, plenty of seats']}[t];
-    return `<div class="segc">${['Now','Morning','Afternoon','Evening'].map(k=>`<button class="${k===t?'on':''}" data-act="vibet" data-t="${k}">${k}</button>`).join('')}</div>
-    <div class="vcard"><div class="row" style="align-items:flex-start">${ic('people','s28')}<div><b>${head[0]}</b><span class="cap" style="display:block">${head[1]}</span></div></div>
-      <div class="bars" role="img" aria-label="How busy it gets by hour">${b.map((v,i)=>`<i style="height:${6+v/max*28}px;background:${v>=6?'#F6D3CF':v>=4?'#E6B88A':'#F6D57E'};${t==='Now'&&i===nowI?'outline:2px solid var(--cocoa)':''}"></i>`).join('')}</div></div>
+    <div class="swatches">${SW.map(([i,l,k])=>{const v=c.good[k];
+      return `<div class="sw ${v===false?'off':v===null?'unk':''}"><span class="dotw">${ic(i,'s42')}${v?`<img class="chk" src="a/g-check.svg" alt="">`:v===null?'<em class="qb">?</em>':''}</span><span>${v===false?'No '+l.toLowerCase():v===null?l+'?':l}</span></div>`}).join('')}</div>
+    <div class="addr sk"><div style="flex:1"><b>${esc(c.addr)}</b><span class="cap" style="display:block">${esc(c.cross)}</span><a class="mlink" href="${mapsUrl(c)}" target="_blank" rel="noopener">Open in Google Maps ↗</a></div>
+      <button class="pinbtn sk" data-go="map" data-p='${P({sel:c.id})}' aria-label="Show on Spot's map">${ic('pin','s28')}</button></div>`,
+  menu: c => { const items = [c.knownFor, ...(c.food?c.food.split(/,\s*/):[])].filter(Boolean);
+    return `<h3 class="flab" style="margin-top:0">What people go for</h3>
+    <div class="mgrid">${items.map((n,i)=>`<div class="mi">${ic(['star','cup','heart','sun','fern','sparkle'][i%6],'s40')}<b>${esc(cap1(n))}</b></div>`).join('')}</div>
+    <div class="note" style="margin-top:14px"><img class="spark" src="a/d-sparkle.svg" alt="">Full menus and prices aren't in Spot yet. Check the café's own site or Google Maps.</div>`; },
+  vibes: c => `<div class="vcard"><div class="row" style="align-items:flex-start">${ic('people','s28')}<div><b>How busy it gets</b><span class="cap" style="display:block">This chart fills in as people check in. Be the first!</span></div></div>
+      <div class="bars empty" role="img" aria-label="No check-ins yet">${Array.from({length:12},()=>'<i></i>').join('')}</div></div>
     <div class="vgrid">
-      <div class="vcard"><div class="vh">${ic('wifi','s18')}WIFI</div><b>Consistent</b><span class="sig"><i></i><i></i><i></i><i></i><i></i></span><span class="cap">Fast on 94% of checks</span></div>
-      <div class="vcard"><div class="vh">${ic('moon','s18')}NOISE</div><b>${c.quiet?'Soft buzz':'Lively'}</b><span class="cap">Library quiet before 10am</span></div>
-      <div class="vcard"><div class="vh">${ic('clock','s18')}TYPICAL STAY</div><b>1–2 hours</b><span class="cap">2-hr limit on weekends</span></div>
-      <div class="vcard"><div class="vh">${ic('people','s18')}SEATS</div><b>~${(c.seats.match(/\d+/)||['40'])[0]} seats</b><span class="cap">24 tables · 10 bar · 6 couch</span></div></div>`; },
-  reviews: c => { const f = S.revF || 'All'; const list = window.REVIEWS.filter(r => f==='All' || (f==='Verified'?r.v:!r.v));
-    return `<div class="segc">${['All','Verified','Around the web'].map(k=>`<button class="${k===f?'on':''}" data-act="revf" data-f="${k}">${k}</button>`).join('')}</div>
-    <div class="vcard"><div class="row">${ic('face-love','s40')}<div><b class="h2" style="font-size:20px">${c.loved}% loved it</b><span class="cap" style="display:block">140 reviews · 96 from verified visits</span></div></div>
-      <div class="dist"><i style="flex:${c.loved}"></i><i style="flex:12"></i><i style="flex:4"></i><i style="flex:2"></i></div>
-      <div class="cap" style="margin-top:6px"><b style="color:var(--cocoa)">Around the web:</b> Google 4.6 · Yelp 4.3</div></div>
-    ${list.map(r=>`<div class="rcard"><div class="row">${ic('user','s28')}<b>${r.who}</b>${r.v?`<span class="vbadge">${gl('check')}VERIFIED</span>`:`<span class="wbadge">${r.src.toUpperCase()}</span>`}<span style="flex:1"></span>${ic(r.face,'s24')}</div>
-      <p>${r.t}</p><span class="rmeta">${r.meta}</span></div>`).join('')}`; },
+      <div class="vcard"><div class="vh">${ic('wifi','s18')}WIFI</div><b>${LAB(c.wifi)}</b><span class="cap">${c.wifi==='limited'?'Reported slow or time-limited':c.outlets==='yes'?'Outlets available':''}</span></div>
+      <div class="vcard"><div class="vh">${ic('moon','s18')}NOISE</div><b>${c.noise==='unknown'?'Not sure yet':cap1(c.noise)}</b></div>
+      <div class="vcard"><div class="vh">${ic('laptop','s18')}LAPTOPS</div><b>${LAB(c.laptops)}</b></div>
+      <div class="vcard"><div class="vh">${ic('sun','s18')}OUTSIDE</div><b>${c.outdoor?'Has outdoor seats':'Inside only'}</b></div></div>`,
+  reviews: c => `<div class="vcard" style="align-items:center;text-align:center;padding:18px">${ic('face-good','s54')}<b class="h2">No verified reviews yet</b>
+      <span class="cap">Check in when you visit and your review will be the first.</span>
+      <button class="chip sk" style="margin-top:8px" data-go="checkin" data-p='${P({id:c.id})}'>I'm going</button></div>
+    <h3 class="flab">What public guides say</h3>
+    <div class="rcard"><p style="margin-top:0">${esc(c.tip)}</p><span class="rmeta">Sources: ${c.sources.map(u=>`<a class="mlink" href="${esc(u)}" target="_blank" rel="noopener">${esc(srcName(u))}</a>`).join(' · ')}</span></div>
+    <p class="cap">Info last checked ${esc(c.checked)}. Hours and policies change, so double-check before you go.</p>`,
 };
-ACTS.menucat = (t) => { S.menuCat = t.dataset.c; render(''); };
-ACTS.vibet = (t) => { S.vibeT = t.dataset.t; render(''); };
-ACTS.revf = (t) => { S.revF = t.dataset.f; render(''); };
-
+const cap1 = s => s ? s[0].toUpperCase()+s.slice(1) : s;
 /* ================= CHECK IN (sheet) ================= */
 const awning = () => `<div class="awning"><div class="valance"></div><div class="scallops">${Array.from({length:8},(_, i)=>`<i class="${i%2?'g':''}"></i>`).join('')}</div></div>`;
 SCREENS.checkin = (p) => {
-  const c = C[p.id] || C.bluedoor;
+  const c = C[p.id] || Object.values(C)[0];
   return `<div class="hero" style="height:330px">${sbar()}<div class="hero-top">${backBtn()}<span style="flex:1"></span><button class="ib sk">${ic('heart','s22')}</button></div>
     <div class="ph-label" style="top:96px"><b>café photos</b><span>${[0,1,2,3].map(i=>`<i class="${i?'':'on'}"></i>`).join('')}</span></div>
-    <div class="ci-name"><b>${esc(c.name)}</b><span>${esc(c.area)} · ${c.walk} min walk · $$</span></div></div>
+    <div class="ci-name"><b>${esc(c.name)}</b><span>${esc(c.addr)} · ${c.walk} min walk</span></div></div>
   <div class="dim" data-back style="top:0"></div>
   <section class="sheet sk ci" aria-label="Check in">${awning()}
     <div class="ci-art">${mascot('')}<img class="sp1" src="a/d-sparkle.svg" alt=""><img class="sp2" src="a/d-sparkle.svg" alt=""><img class="pinf" src="a/pin.svg" alt=""></div>
@@ -293,7 +294,7 @@ SCREENS.checkin = (p) => {
 const FACES = [['face-meh','Meh'],['face-okay','Okay'],['face-good','Good'],['face-love','Loved it']];
 const QT = [['wifi','Wifi',['Fast','Slow']],['noise','Noise',['Quiet','Buzzy','Loud']],['outlets','Outlets',['Plenty','A few','None']]];
 SCREENS.review = (p) => {
-  const c = C[p.id] || C.bluedoor, r = S.review[c.id] || (S.review[c.id] = {face:'face-love',wifi:'Fast',noise:'Quiet',outlets:'Plenty',check:'Yes',note:''});
+  const c = C[p.id] || Object.values(C)[0], r = S.review[c.id] || (S.review[c.id] = {face:'face-love',wifi:'Fast',noise:'Quiet',outlets:'Plenty',check:'Yes',note:''});
   return `${sbar()}<header class="hdr">${backBtn()}<h1 class="h2" style="flex:1;text-align:center;margin-right:44px">Review</h1></header>
   <main class="body stack g14" style="padding-bottom:110px">
     <div class="msg-row" style="align-items:flex-end">${mascot('')}<div class="bubble sk" style="border-radius:20px">How was ${esc(c.short.replace(' Coffee',''))} today?</div></div>
@@ -307,25 +308,23 @@ SCREENS.review = (p) => {
   </main>
   <div class="sticky">${btn('Post review','check',`data-act="post" data-id="${c.id}"`)}</div>`;
 };
-ACTS.rv = (t) => { const id = NAV.cur.p.id || 'bluedoor'; S.review[id][t.dataset.k] = t.dataset.v; const st = phone.querySelector('.body').scrollTop; render(''); phone.querySelector('.body').scrollTop = st; };
+ACTS.rv = (t) => { const id = NAV.cur.p.id || Object.keys(C)[0]; S.review[id][t.dataset.k] = t.dataset.v; const st = phone.querySelector('.body').scrollTop; render(''); phone.querySelector('.body').scrollTop = st; };
 phone.addEventListener('input', e => { const n = e.target.dataset.note; if(n){ S.review[n].note = e.target.value; } });
 ACTS.post = (t) => { const id = t.dataset.id; if(!S.visited.includes(id)) S.visited.push(id); S.lastStamp = id; save(); go('stamp', {id}, {replace:1}); };
 
 /* ================= STAMP EARNED ================= */
-const HOOD = {Williamsburg:['bluedoor','paper','moss','fern'],'West Village':['bean','owl','kiln','okami'],'East Village':['copper','sunny','garden','owl']};
 SCREENS.stamp = (p) => {
-  const id = p.id || S.lastStamp || 'bluedoor', c = C[id];
-  const wb = ['bluedoor','paper','moss','fern','owl','sunny','garden','okami'];
-  const got = wb.filter(x => S.visited.includes(x) || x===id);
-  const slots = [...got.slice(0,6)]; while(slots.length<6) slots.push(null);
-  const n = Math.min(4, got.length), left = Math.max(0, 4-n);
+  const id = p.id || S.lastStamp || Object.keys(C)[0], c = C[id], h = c.nb;
+  const got = hoodCafes(h).filter(x => S.visited.includes(x.id) || x.id===id);
+  const slots = got.slice(0,6).map(x=>x.id); while(slots.length<6) slots.push(null);
+  const n = Math.min(4, got.length), left = Math.max(0, 4-n), tints = ['#F1E0CE','#E3EDCB','#FBEBC0'];
   return `${sbar()}<header class="hdr">${backBtn()}<h1 class="h2" style="flex:1;text-align:center;margin-right:44px">Café Passport</h1></header>
   <main class="body stack g16" style="padding-bottom:40px">
     <div class="sign-wrap"><img class="d1" src="a/d-sparkle.svg" alt=""><img class="d2" src="a/d-sparkle.svg" alt=""><span class="signboard sk">STAMP EARNED!</span><img class="d3" src="a/g-heart.svg" alt=""><img class="d4" src="a/d-sparkle.svg" alt=""></div>
-    <div class="ppage"><span class="htag sk">${ic('map','s28')}Williamsburg</span><div class="pinner sk">
-      ${slots.map(s=>s?`<div class="stampc"><span class="ring sk ${C[s].good.wifi?'':'g'}" style="background:${['#F1E0CE','#E3EDCB','#FBEBC0'][wb.indexOf(s)%3]}">${ic(C[s].icon,'s40')}${s===id?'<em>NEW</em>':''}</span><b>${esc(C[s].short.replace(' Coffee',''))}</b></div>`
+    <div class="ppage"><span class="htag sk">${ic('map','s28')}${esc(window.HOODS[h].name)}</span><div class="pinner sk">
+      ${slots.map((s,i)=>s?`<div class="stampc"><span class="ring sk" style="background:${tints[i%3]}">${ic(C[s].icon,'s40')}${s===id?'<em>NEW</em>':''}</span><b>${esc(C[s].short)}</b></div>`
         :`<div class="stampc"><span class="ring empty">?</span><b>—</b></div>`).join('')}</div></div>
-    <div class="friendp sk stitch"><div class="mq">${mascot('')}<b>?</b></div><div style="flex:1"><b>${left?`${left} more Williamsburg café${left>1?'s':''} to meet your neighborhood friend!`:"You've met your Williamsburg friend!"}</b>
+    <div class="friendp sk stitch"><div class="mq">${mascot('')}<b>?</b></div><div style="flex:1"><b>${left?`${left} more ${esc(window.HOODS[h].name)} café${left>1?'s':''} to meet your neighborhood friend!`:`You've met your ${esc(window.HOODS[h].name)} friend!`}</b>
       <div class="prog sk"><i style="width:${n/4*100}%"></i></div><span class="cap">${n} / 4 cafés</span></div></div>
     ${btn('Open my passport','passport','data-tab="passport"')}
     <button class="txtbtn" data-tab="home">Back to home</button>

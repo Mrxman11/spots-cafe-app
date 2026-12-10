@@ -31,13 +31,14 @@
 <script src="tabs.js"></script>
 <script src="onboarding.js"></script>
 <script>
-{
+window.DATA_READY.then(() => {
+  if(window.DATA_ERROR){ document.getElementById('phone').innerHTML = '<div style="padding:60px 28px;font:600 16px Nunito,sans-serif;color:#543728">Couldn\'t load the café list (cafes.csv). Open the app through a web server or the live link.</div>'; return; }
   const start = (location.hash||'').slice(1);
   const S = window.S;
   if(start && window.SCREENS[start] && start!=='home'){ window.NAV.go('home'); window.NAV.go(start, start==='mode'?{m:'work'}:{}); }
   else if(!S.onboarded && window.SCREENS.ob1){ window.NAV.go('ob1'); }
   else window.NAV.go('home');
-}
+});
 </script>
 </body>
 </html>

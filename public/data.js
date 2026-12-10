@@ -1,114 +1,115 @@
-// Sample café data for the prototype (made-up cafés from the Figma file).
-window.CAFES = {
-  bluedoor:{id:'bluedoor',name:'Blue Door Coffee',short:'Blue Door',area:'Greenpoint',walk:4,icon:'cup',hours:"Open 'til 5pm",
-    desc:'Big windows, quiet back room, outlets.',resultLine:'Back room stays quiet till 1pm.',
-    pill:{t:'Quiet now',i:'moon'},status:'Quiet',quiet:true,loved:88,price:'$$ · latte $5',seats:'Roomy · 50 seats',
-    addr:'112 Franklin St',sub:'Greenpoint · G at Greenpoint Av',good:{wifi:1,outlet:1,moon:1,sun:0,heart:1},
-    booth:true,food:false,patio:false,map:{x:210,y:430}},
-  paper:{id:'paper',name:'Paper Lantern',short:'Paper Lantern',area:'Flatiron',walk:6,icon:'book',hours:"Open 'til 7pm",
-    desc:'Long tables and fast wifi.',resultLine:'Outlets at every table, phone booth.',
-    pill:{t:'Call booth',i:'phone'},status:'',quiet:true,loved:82,price:'$$ · latte $6',seats:'Cozy · 40 seats',
-    addr:'23 W 24th St',sub:'Flatiron · F/M at 23 St',good:{wifi:1,outlet:1,moon:1,sun:0,heart:1},
-    booth:true,map:{x:50,y:270}},
-  fern:{id:'fern',name:'Little Fern',short:'Little Fern',area:'Williamsburg',walk:9,icon:'phone',hours:"Open 'til 6pm",
-    desc:'Soups & sandwiches, quiet till 4.',resultLine:'Real food and a calm corner.',
-    pill:{t:'Quiet now',i:'moon'},status:'',quiet:true,loved:85,price:'$$ · latte $5.5',seats:'Small · 22 seats',
-    addr:'301 Grand St',sub:'Williamsburg · L at Lorimer St',good:{wifi:1,outlet:0,moon:1,sun:1,heart:0},food:true,map:{x:250,y:225}},
-  moss:{id:'moss',name:'Moss & Co',short:'Moss & Co',area:'Williamsburg',walk:5,icon:'laptop',hours:"Open 'til 8pm",
-    desc:'Plant-filled studio with big shared desks.',resultLine:'Desk-height tables, steady wifi.',
-    pill:{t:'Fast wifi',i:'wifi'},status:'',quiet:true,loved:79,price:'$$ · latte $5',seats:'Airy · 36 seats',
-    addr:'88 N 6th St',sub:'Williamsburg · L at Bedford Av',good:{wifi:1,outlet:1,moon:0,sun:1,heart:1},map:{x:236,y:330}},
-  bean:{id:'bean',name:'Bean Counter',short:'Bean Counter',area:'Union Sq',walk:7,icon:'cup',hours:"Open 'til 9pm",
-    desc:'Quick counter, good drip, a few stools.',resultLine:'Grab-and-go, open late.',
-    pill:{t:'Open late',i:'clock'},status:'',quiet:false,loved:74,price:'$ · drip $3',seats:'Tiny · 10 seats',
-    addr:'14 E 17th St',sub:'Union Sq · 4/5/6 at 14 St',good:{wifi:0,outlet:0,moon:0,sun:0,heart:1},map:{x:40,y:600}},
-  owl:{id:'owl',name:'Night Owl',short:'Night Owl',area:'East Village',walk:3,icon:'moon',hours:"Open 'til 11pm",
-    desc:'Board games on the shelf, open till 11.',resultLine:'Lively and open late.',
-    pill:{t:'Lively',i:'people'},status:'Lively',quiet:false,loved:86,price:'$$ · latte $5',seats:'Big · 60 seats',
-    addr:'52 Avenue A',sub:'East Village · F at 2 Av',good:{wifi:1,outlet:0,moon:0,sun:0,heart:1},map:{x:520,y:390}},
-  kiln:{id:'kiln',name:'Kettle & Kiln',short:'Kettle & Kiln',area:'Bushwick',walk:12,icon:'star',hours:"Open 'til 4pm",
-    desc:'Rotating single origins, roasted weekly.',resultLine:'Sells Ethiopian beans, grinds to order.',
-    pill:{t:'Beans to go',i:'cup'},status:'',quiet:false,loved:93,price:'$$ · pour-over $7',seats:'Small · 18 seats',
-    addr:'19 Wyckoff Ave',sub:'Bushwick · L at Jefferson St',good:{wifi:0,outlet:0,moon:1,sun:0,heart:0},map:{x:590,y:690}},
-  okami:{id:'okami',name:'Okami Espresso',short:'Okami Espresso',area:'Williamsburg',walk:6,icon:'star',hours:"Open 'til 3pm",
-    desc:'Dialed-in espresso at a tiny standing bar.',resultLine:'Standing bar, superb cortado.',
-    pill:{t:'Great espresso',i:'star'},status:'',quiet:false,loved:90,price:'$$ · cortado $5',seats:'Standing bar',
-    addr:'240 Kent Ave',sub:'Williamsburg · L at Bedford Av',good:{wifi:0,outlet:0,moon:0,sun:0,heart:0},map:{x:320,y:820}},
-  copper:{id:'copper',name:'Copper Kettle',short:'Copper Kettle',area:'Bushwick',walk:10,icon:'people',hours:"Open 'til 10pm",
-    desc:'Hosts weekend meetups for app regulars.',resultLine:'Long communal tables.',
-    pill:{t:'Busy',i:'people'},status:'',quiet:false,loved:81,price:'$$ · latte $5',seats:'Big · 70 seats',
-    addr:'420 Troutman St',sub:'Bushwick · L at Jefferson St',good:{wifi:1,outlet:1,moon:0,sun:0,heart:1},map:{x:640,y:1010}},
-  sunny:{id:'sunny',name:'Sunny Side',short:'Sunny Side',area:'Williamsburg',walk:8,icon:'sun',hours:"Open 'til 10pm",
-    desc:'Big back patio, open till 10.',resultLine:'Patio with string lights.',
-    pill:{t:'Patio',i:'sun'},status:'Patio',quiet:false,loved:84,price:'$$ · latte $5.5',seats:'Patio · 45 seats',
-    addr:'150 N 12th St',sub:'Williamsburg · L at Bedford Av',good:{wifi:1,outlet:0,moon:0,sun:1,heart:1},patio:true,map:{x:110,y:980}},
-  garden:{id:'garden',name:'Garden Café',short:'Garden Café',area:'Williamsburg',walk:10,icon:'fern',hours:"Open 'til 10pm",
-    desc:'Leafy courtyard and a small kitchen.',resultLine:'Courtyard patio and food.',
-    pill:{t:'Patio',i:'sun'},status:'Patio',quiet:false,loved:83,price:'$$ · latte $5',seats:'Garden · 40 seats',
-    addr:'33 Berry St',sub:'Williamsburg · L at Bedford Av',good:{wifi:1,outlet:0,moon:1,sun:1,heart:1},patio:true,food:true,map:{x:230,y:1150}},
+// Real cafés, loaded from cafes.csv (edit that file to add or change cafés).
+// Facts come from public guides (see the source columns) and can go out of date.
+
+window.HOODS = {
+  chelsea:  {name:'Chelsea', label:'CHELSEA', origin:[7,23], friend:'social',
+             labels:[['W 23RD ST',7,23],['7TH AVE',7,16.2,1],['8TH AVE',8,16.2,1],['HIGH LINE',10.4,22,1],['CHELSEA MARKET',9.4,15.6]]},
+  columbus: {name:'Columbus Circle', label:'COLUMBUS CIRCLE', origin:[8,59], friend:'sweet',
+             labels:[['COLUMBUS CIRCLE',7.9,59.6],['CENTRAL PARK',6.6,63],['LINCOLN CENTER',9.6,63.4],['9TH AVE',9,54.2,1],['BROADWAY',8.8,67]]},
 };
+window.CAFES = {};
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  const rows = []; let row = [], f = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if(q){ if(ch === '"'){ if(text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += ch; }
+    else if(ch === '"') q = true;
+    else if(ch === ','){ row.push(f); f = ''; }
+    else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && text[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if(f || row.length){ row.push(f); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r => r.length > 1).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
+}
+const tri = v => v === 'yes' || v === 'limited' || v === 'outdoors' ? true : v === 'no' ? false : null;
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+function walkMin(c){ const o = HOODS[c.nb].origin; return Math.max(1, Math.round(Math.abs(c.av - o[0]) * 3.2 + Math.abs(c.st - o[1]) * 1.0)); }
+
+function build(rows){
+  const out = {};
+  rows.forEach(r => {
+    if(!r.id || !HOODS[r.neighborhood]) return;
+    const c = {
+      id:r.id, name:r.name, short:r.name.replace(/\s*\(.*\)$/,'').replace(/ \/ .*$/,''),
+      nb:r.neighborhood, area:HOODS[r.neighborhood].name, av:parseFloat(r.avenue), st:parseFloat(r.street),
+      addr:r.address, cross:r.cross_streets, sub:`${r.cross_streets} · ${HOODS[r.neighborhood].name}`,
+      hours:r.hours && r.hours !== 'unknown' ? r.hours : 'Hours not listed yet',
+      wifi:r.wifi, outlets:r.outlets, laptops:r.laptops, restroom:r.restroom, noise:r.noise,
+      seats:r.seating !== 'unknown' ? r.seating : 'Seating info coming soon', outdoor:r.outdoor === 'yes',
+      food:r.food && r.food !== 'unknown' && r.food !== 'no' ? r.food : '', goodFor:(r.good_for || '').split(',').map(s => s.trim()),
+      knownFor:r.known_for, desc:r.about, resultLine:r.tip, tip:r.tip, icon:r.icon || 'cup',
+      local:r.local_multi_location === 'yes', photo:r.photo, sources:[r.source_1, r.source_2].filter(Boolean), checked:r.last_checked,
+      quiet:r.noise === 'quiet' || r.noise === 'soft buzz', patio:r.outdoor === 'yes',
+      good:{wifi:tri(r.wifi), outlet:tri(r.outlets), moon:r.noise === 'quiet' ? true : r.noise === 'lively' ? false : r.noise === 'soft buzz' ? true : null,
+            sun:r.outdoor === 'yes' ? true : r.outdoor === 'no' ? false : null, restroom:tri(r.restroom)},
+      status:r.noise && r.noise !== 'unknown' ? cap(r.noise) : '',
+    };
+    c.walk = walkMin(c);
+    c.pill = /welcome|weekday/.test(c.laptops) && c.good.wifi ? {t:'Laptop friendly', i:'laptop'}
+           : r.noise === 'quiet' ? {t:'Quiet', i:'moon'}
+           : c.outdoor ? {t:'Patio', i:'sun'}
+           : c.food ? {t:'Good food', i:'heart'}
+           : {t:'Great coffee', i:'star'};
+    out[c.id] = c;
+  });
+  placeOnMap(out);
+  return out;
+}
+
+// Lay cafés out on the illustrated map (north up, east to the right), nudging overlaps apart.
+function placeOnMap(all){
+  Object.keys(HOODS).forEach(h => {
+    const list = Object.values(all).filter(c => c.nb === h); if(!list.length) return;
+    const avs = list.map(c => c.av).concat(HOODS[h].origin[0]), sts = list.map(c => c.st).concat(HOODS[h].origin[1]);
+    const a0 = Math.min(...avs), a1 = Math.max(...avs), s0 = Math.min(...sts), s1 = Math.max(...sts);
+    const X = av => 90 + (a1 - av) / Math.max(1, a1 - a0) * 620, Y = st => 330 + (s1 - st) / Math.max(1, s1 - s0) * 860;
+    HOODS[h].proj = {X, Y}; HOODS[h].you = {x:X(HOODS[h].origin[0]), y:Y(HOODS[h].origin[1])};
+    const placed = [];
+    list.sort((a, b) => b.st - a.st).forEach(c => {
+      let x = X(c.av), y = Y(c.st); const w = 26 + c.short.length * 8.6 + (c.status ? 60 : 0);
+      for(let k = 0; k < 12 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 6 && Math.abs(p.y - y) < 54); k++) y += 56;
+      placed.push({x, y, w}); c.map = {x: Math.round(x - 24), y: Math.round(y)};
+    });
+  });
+}
+
+window.DATA_READY = fetch('cafes.csv', {cache:'no-cache'}).then(r => { if(!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t => { Object.assign(window.CAFES, build(parseCSV(t))); })
+  .catch(e => { console.error('Could not load cafes.csv', e); window.DATA_ERROR = true; });
+
+/* ---------- helpers the screens use ---------- */
+window.hoodCafes = (h) => Object.values(window.CAFES).filter(c => c.nb === h);
+const lapScore = c => ({welcome:3, 'weekdays; laptop side on weekends':2, okay:1, 'daytime only':2, 'short stays':1, 'outdoor seats':1}[c.laptops] || 0);
+window.SCORE = {
+  work: c => lapScore(c) * 2 + (c.wifi === 'yes' ? 2 : c.wifi === 'limited' ? 1 : 0) + (c.outlets === 'yes' ? 2 : 0) + (c.quiet ? 1 : 0) + (c.goodFor.includes('work') ? 2 : 0),
+  meet: c => (c.goodFor.includes('meet') ? 4 : 0) + (c.food ? 1 : 0) + (c.outdoor ? 1 : 0) + (c.noise === 'lively' || c.noise === 'soft buzz' ? 1 : 0),
+  taste:c => (c.goodFor.includes('taste') ? 4 : 0) + (c.knownFor ? 1 : 0),
+};
+window.ranked = (h, k) => window.hoodCafes(h).sort((a, b) => window.SCORE[k](b) - window.SCORE[k](a) || a.walk - b.walk);
+const lab = {yes:'Yes', no:'None', limited:'Spotty', unknown:'Not sure yet', outdoors:'Outside only', welcome:'Welcome', okay:'Okay', 'short stays':'Short stays', 'not ideal':'Not ideal', 'daytime only':'Daytime only', 'no wifi':'No wifi', 'outdoor seats':'Outside', 'weekdays; laptop side on weekends':'Weekdays + laptop side'};
+window.LAB = v => lab[v] || cap(v || 'Not sure yet');
 
 window.MODES = {
-  work:{title:'Best for work',note:'Ranked by wifi consistency, outlets and laptop rules',chips:['Steady wifi','Outlets','No time limit'],count:'8 spots near you',
-    cards:[{id:'bluedoor',stats:[['wifi','WIFI','98% steady'],['outlet','OUTLETS','Every table'],['laptop','LAPTOPS','No limit']],tip:'Back room is library-quiet till 1pm.'},
-           {id:'paper',stats:[['wifi','WIFI','94% steady'],['outlet','OUTLETS','Every table'],['laptop','LAPTOPS','2 hrs on wknd']],tip:'Phone booth for calls.'}]},
-  meet:{title:'Best for meeting up',note:'Ranked by buzz right now, group seating and social check-ins',chips:['Lively now','Big tables','Open late'],count:'6 spots near you',
-    cards:[{id:'owl',stats:[['sun','BUZZ','Lively now'],['people','TABLES','Fits 8'],['heart','SOCIAL','42 check-ins/wk']],tip:'Board games on the shelf, open till 11.'},
-           {id:'copper',stats:[['sun','BUZZ','Busy'],['people','TABLES','Long communal'],['sparkle','EVENTS','Sketch & Sip Sat']],tip:'Hosts weekend meetups for app regulars.'}]},
-  taste:{title:'Best coffee',note:"Ranked by coffee quality from reviews. Amenities don't count.",chips:['Pour-over','Espresso','Single origin'],count:'5 spots worth the trip',
-    cards:[{id:'kiln',stats:[['star','COFFEE','4.9 / 5'],['fern','ROASTER','In-house'],['cup','ORDER','Ethiopia pour-over']],tip:'Rotating single origins, roasted weekly.',nope:['No wifi','No laptops']},
-           {id:'okami',stats:[['star','COFFEE','4.8 / 5'],['fern','BEANS','Single origin'],['cup','ORDER','Cortado']],tip:'Dialed-in espresso at a tiny standing bar.'}]},
+  work:{title:'Best for work', note:'Ranked by laptop rules, wifi, outlets and noise from public guides.', chips:['Steady wifi','Outlets','No time limit'],
+    stats:c => [['wifi','WIFI',LAB(c.wifi)],['outlet','OUTLETS',LAB(c.outlets)],['laptop','LAPTOPS',LAB(c.laptops)]]},
+  meet:{title:'Best for meeting up', note:'Ranked by places guides recommend for catching up, plus food and outdoor seats.', chips:['Good food','Patio','Lively'],
+    stats:c => [['people','VIBE',cap(c.noise === 'unknown' ? 'Not sure yet' : c.noise)],['cup','FOOD',c.food ? cap(c.food.split(',')[0]) : 'Coffee & snacks'],['sun','OUTSIDE',c.outdoor ? 'Patio' : 'Inside only']]},
+  taste:{title:'Best coffee', note:'Ranked by coffee reputation. Amenities don’t count here.', chips:['Espresso','Pour-over','Local roaster'],
+    stats:c => [['star','KNOWN FOR',c.knownFor || 'Coffee'],['fern','ROASTER',c.local ? 'Local NYC brand' : 'Independent'],['clock','HOURS',c.hours.replace(/ \(check.*\)/,'').split(',')[0]]]},
 };
 
-window.MENU = {
-  Drinks:[['cup','Oat cortado','$5.25',31],['fern','Iced hojicha latte','$6.00',19],['lantern','Lantern cold brew','$5.50',0],
-          ['sparkle','Honey lavender latte','$6.50',12],['star','Ethiopia pour-over','$6.00',0],['cup','Hot chocolate','$5.00',0]],
-  Pastries:[['heart','Almond croissant','$4.75',24],['star','Cardamom bun','$4.50',17],['sun','Lemon loaf','$4.00',0],
-            ['heart','Pain au chocolat','$4.50',9],['fern','Matcha scone','$4.25',0],['cup','Banana bread','$3.75',6]],
-  Seasonal:[['lantern','Maple chai','$6.25',14],['campfire','S’mores latte','$6.75',8],['pine','Spruce tip tonic','$5.50',0]],
-};
-
-window.BUSY = { // seats taken, 7am–6pm, per time of day tab
-  Now:[2,3,5,4,3,6,7,6,4,3,2,2], Morning:[2,3,5,4,3,2,2,2,1,1,1,1], Afternoon:[1,1,2,3,4,6,7,6,5,3,2,1], Evening:[1,1,1,1,2,2,3,4,5,4,3,2]
-};
-
-window.REVIEWS = [
-  {who:'Maya R.',v:true,face:'face-love',t:'Back room was silent until noon. Took two calls in the booth and nobody minded.',meta:'Visited Tue morning · Helpful · 12',src:'Verified'},
-  {who:'Daniel P.',v:false,src:'Google',face:'face-good',t:'Cute spot, gets crowded at lunch.',meta:'Not a verified visit · counts less in picks'},
-  {who:'Priya K.',v:true,face:'face-good',t:'Hojicha latte is the move. Wifi held up for a 2-hour video call.',meta:'Visited Sat afternoon · Helpful · 7',src:'Verified'},
-  {who:'Leo M.',v:false,src:'Yelp',face:'face-okay',t:'Good coffee, but the music got loud after 4.',meta:'Not a verified visit · counts less in picks'},
-];
-
-// Scripted Spot conversations (from the Figma "Spot" flows).
-window.CHATS = {
-  cafe:{ctx:['pin','Looking at Paper Lantern'],caption:'Ask about this café',steps:[
-    {bot:['Curious about Paper Lantern? Ask me anything, about this café or not.'],
-     chips:[['Good for calls?'],['Quietest time?'],['Seat on Saturday?','Will I get a seat around 2 on Saturday?'],['What should I order?']],main:2},
-    {bot:['Saturdays are packed 12–2. Seats usually open up around 3.','Are you coming to work, or to hang out?'],
-     chips:[['To work','To work, probably all afternoon.'],['Meeting a friend'],['Just a coffee']]},
-    {bot:['Then grab the back room: 8 seats with outlets, and they go first.',"Heads up: there's a 2-hour limit on weekends. Is that okay?"],
-     chips:[["That's fine"],['I need longer','I need longer, I have calls at 4.'],["Why's there a limit?"]],main:1},
-    {bot:['Got it. For the calls, do you need a phone booth or just a quiet corner?'],
-     chips:[['A booth','A booth, please.'],['Quiet corner'],['Either']]},
-    {bot:["Blue Door has a booth and no time limit. It's 4 min from Paper Lantern."],card:{id:'bluedoor',sub:'Union Sq · 4 min from here',d:'Phone booth and no time limit.',pill:['Booth free','phone']},
-     chips:[['Take me there',null,{go:'checkin',p:{id:'bluedoor'}}],['Save for Saturday',null,{act:'save',id:'bluedoor'}],['Show more',null,{go:'results'}]]}]},
-  home:{ctx:['house','On Home'],caption:'Ask about anything',steps:[
-    {bot:['Hi Sam! What can I help with today?'],chips:[['Find me a quiet spot'],["What's open late?"],['Somewhere new'],['Surprise me']]},
-    {bot:["On it! What's it for: working, reading, or a call?"],chips:[['Working',"Working. I've got a deadline today."],['Reading'],['A call']]},
-    {bot:['Deadline mode, got it. How far are you happy to walk?'],chips:[['Under 5 min'],['Up to 15 min','Up to 15 min.'],['Anywhere nearby']],main:1},
-    {bot:["I've got wifi and outlets covered from your preferences. Anything else today?"],chips:[['Food','Something to eat would be nice.'],['Natural light'],["That's it"]]},
-    {bot:['This one is quiet right now and serves real food:'],card:{id:'fern',sub:'Williamsburg · 9 min walk',d:'Soups & sandwiches, quiet till 4.',pill:['Quiet now','moon']},
-     chips:[['Take me there',null,{go:'checkin',p:{id:'fern'}}],['Show on map',null,{go:'map'}],['Something else',null,{go:'results'}]]}]},
-  passport:{ctx:['passport','On your Passport'],night:true,caption:'Ask about anything',steps:[
-    {bot:['Evening, Sam! Anything on your mind?'],chips:[['Plan my weekend'],['Pour-over tips?','How do I make a decent pour-over at home?'],['Next friend unlock?']],main:1},
-    {bot:['Start with 20g of coffee to 320g of water, just off the boil. Bloom 30 seconds, then pour slowly.','Do you have a grinder, or are you buying pre-ground?'],
-     chips:[['I have a grinder'],['Pre-ground','Pre-ground for now.'],['Which grinder?']],main:1},
-    {bot:['Totally fine. Ask the café to grind it medium-fine for pour-over.','What flavors do you like: fruity and bright, or chocolatey and nutty?'],
-     chips:[['Fruity & bright','Fruity, like the Ethiopian at Paper Lantern.'],['Chocolatey & nutty'],['Not sure']]},
-    {bot:['Great taste! Kettle & Kiln sells those beans and grinds to order:'],card:{id:'kiln',sub:'Bushwick · 12 min walk',d:'Sells Ethiopian beans, grinds to order.',pill:['Beans to go','cup']},
-     chips:[['Add to my crawl',null,{act:'toast',t:'Added to your Fall Café Crawl'}],['Open tomorrow?',null,{act:'say',t:"Yes! Kettle & Kiln opens at 8am tomorrow."}],['Thanks!',null,{back:1}]]}]},
-  map:{ctx:['map','Looking at the map · Williamsburg'],caption:'Ask about this area',steps:[
-    {bot:['Looking for something specific around here? Tell me what you need.'],chips:[['Patio, open late',"Somewhere with a patio that's open past 8, within 10 min?"],['Quiet & close'],['Good for a group'],['Best espresso nearby']]},
-    {bot:['Found 2 that fit: Sunny Side and Garden Café. Both have patios and stay open till 10.','Want me to pin them on your map?'],
-     chips:[['Show me on the map',null,{go:'map',p:{picks:1},replace:1}],['Only the closest',null,{go:'map',p:{picks:1},replace:1}],['Any with food?',null,{go:'map',p:{picks:1},replace:1}]]}]},
+/* ---------- offline answers for Spot (used when the AI isn't connected) ---------- */
+window.ANSWER = {
+  wifi: c => c.wifi === 'yes' ? `Yes, ${c.short} has free wifi${c.outlets === 'yes' ? ' and outlets' : c.outlets === 'no' ? ', but no outlets' : ''}.` :
+             c.wifi === 'limited' ? `There's wifi, but guides say it's limited or slow. ${c.tip}` :
+             c.wifi === 'no' ? `No wifi at ${c.short}. It's more of a coffee-and-chat spot.` : `I don't have wifi info for ${c.short} yet. If you visit, tell me!`,
+  calls: c => c.noise === 'quiet' ? `It's on the quiet side, so short calls with headphones should be fine. Step outside for long ones.` :
+              c.noise === 'soft buzz' ? `There's a soft buzz. Fine for a quick call with headphones.` :
+              c.noise === 'lively' ? `It gets lively there, so I'd take calls somewhere quieter.` : `I'm not sure how loud it gets yet.`,
+  bathroom: c => c.restroom === 'yes' ? `Yes, there's a restroom.` : c.restroom === 'no' ? `No customer restroom, so plan ahead.${/Whole Foods/.test(c.tip) ? ' ' + c.tip : ''}` : `I don't know about restrooms there yet.`,
+  order: c => c.knownFor ? `People go for: ${c.knownFor}.${c.food ? ' Food: ' + c.food + '.' : ''}` : `I don't have menu favorites for ${c.short} yet.`,
 };

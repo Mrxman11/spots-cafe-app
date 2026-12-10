@@ -296,3 +296,14 @@
 .nameplt{position:absolute;left:16px;top:-14px;background:var(--honey);border-radius:12px;padding:2px 12px;font:600 14px var(--fd);z-index:4}
 .tri{position:absolute;right:16px;bottom:10px;border:7px solid transparent;border-top:9px solid var(--cocoa);border-bottom:0}
 .mpill{display:inline-flex;align-items:center;gap:6px;background:var(--butter);border-radius:20px;padding:8px 14px;font:600 14px var(--nu)}
+
+/* ---------- real café data ---------- */
+.hoodbtn{display:inline-flex;align-items:center;gap:4px;padding:0}
+.hoodbtn span{font-size:11px}
+.about{margin:0 0 14px;font:600 16px/1.45 var(--nu)}
+.mlink{display:inline-block;margin-top:4px;font:700 13px var(--nu);color:var(--caramel);text-decoration:underline;text-underline-offset:2px}
+.sw.unk .dotw{opacity:.55;filter:grayscale(.4)}
+.qb{position:absolute;right:-6px;top:-4px;width:18px;height:18px;border-radius:9px;background:var(--butter);border:1.5px solid var(--stitch);font:700 11px/15px var(--fd);text-align:center;font-style:normal;color:var(--caramel)}
+.bars.empty i{height:10px;background:repeating-linear-gradient(90deg,var(--latte) 0 3px,transparent 3px 6px);border-radius:4px}
+.photo .ic{opacity:.9}
+.ph-label .ic{margin:0 auto}
