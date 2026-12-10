@@ -40,8 +40,44 @@ async function ask(model, body){
   return r;
 }
 
+// Gemini 3+ "thinks" before answering, and thinking counts toward the output limit.
+// Keep thinking low (Spot's replies are short) and leave plenty of room for the reply.
+// If a model doesn't accept thinkingLevel, retry the same model without it.
+async function generate(body){
+  let last = {status:0, reason:'no model tried', model:''};
+  for(const model of MODELS){
+    for(const withThinking of [true, false]){
+      const b = structuredClone(body);
+      if(withThinking) b.generationConfig.thinkingConfig = {thinkingLevel:'low'};
+      const r = await ask(model, b);
+      if(r.ok){
+        const data = await r.json();
+        const cand = data?.candidates?.[0];
+        const text = cand?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
+        if(text.trim()) return {ok:true, model, text};
+        last = {status:200, model, reason:`empty reply (finishReason: ${cand?.finishReason || data?.promptFeedback?.blockReason || 'none'})`};
+        continue; // try again without thinking settings
+      }
+      const t = await r.text();
+      last = {status:r.status, model, reason:t.slice(0, 300)};
+      console.error('gemini', model, withThinking ? '(thinking low)' : '', r.status, t.slice(0, 300));
+      if(r.status === 400 && /thinking/i.test(t)) continue;   // thinking setting not supported: retry without it
+      break;                                                   // other errors: try the next model (or stop)
+    }
+    if(last.status && ![404, 400, 200].includes(last.status)) break; // auth/quota errors won't change with another model
+  }
+  return {ok:false, ...last};
+}
+
 export default async function handler(req, res){
-  if(req.method === 'GET') return res.status(200).json({ok: !!process.env.GEMINI_API_KEY});
+  if(req.method === 'GET'){
+    // /api/spot          -> is the key set?
+    // /api/spot?check=1  -> actually ask Gemini a tiny question and report what happened
+    if(!('check' in (req.query || {}))) return res.status(200).json({ok: !!process.env.GEMINI_API_KEY});
+    if(!process.env.GEMINI_API_KEY) return res.status(200).json({ok:false, reason:'GEMINI_API_KEY is not set'});
+    const g = await generate({contents:[{role:'user', parts:[{text:'Reply with the JSON {"messages":["hi"]}'}]}], generationConfig:{responseMimeType:'application/json', maxOutputTokens:2048}});
+    return res.status(200).json(g.ok ? {ok:true, model:g.model, reply:g.text.slice(0,120)} : {ok:false, model:g.model, status:g.status, reason:g.reason});
+  }
   if(req.method !== 'POST') return res.status(405).json({error:'POST only'});
   if(!process.env.GEMINI_API_KEY) return res.status(503).json({error:'no_key'});
   if(limited(clientId(req))) return res.status(429).json({error:'limit'});
@@ -63,15 +99,13 @@ export default async function handler(req, res){
   const body = {
     systemInstruction: {parts:[{text: PERSONA + '\n\n' + context}]},
     contents: history,
-    generationConfig: {responseMimeType:'application/json', maxOutputTokens: 400},
+    generationConfig: {responseMimeType:'application/json', maxOutputTokens: 2048},
   };
 
   try{
-    let r, model;
-    for(model of MODELS){ r = await ask(model, body); if(r.status !== 404) break; }
-    if(!r.ok){ const t = await r.text(); console.error('gemini', model, r.status, t.slice(0,300)); return res.status(502).json({error:'upstream', status:r.status}); }
-    const data = await r.json();
-    const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    const g = await generate(body);
+    if(!g.ok) return res.status(502).json({error:'upstream', status:g.status, model:g.model, reason:clip(g.reason, 200)});
+    const text = g.text;
     let out; try{ out = JSON.parse(text.replace(/^```json|```$/g,'').trim()); }catch{ out = {messages:[text]}; }
     const ids = new Set((b.cafes || []).map(c => c.id));
     return res.status(200).json({

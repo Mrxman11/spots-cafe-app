@@ -193,8 +193,8 @@ async function aiSay(){
   try{
     const r = await fetch('api/spot', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({
       history, cafes: cafePayload(), name: S.name, prefs: S.prefs || {}, location: S.location, context: sc().ctx[1] + ' · user is in ' + window.HOODS[S.hood].name, time: new Date().toLocaleString('en-US',{weekday:'long',hour:'numeric',minute:'2-digit'})})});
-    status = r.status; if(r.ok) j = await r.json();
-  }catch(e){}
+    status = r.status; if(r.ok) j = await r.json(); else { try{ console.warn('Spot AI error', status, await r.json()); }catch(e){} }
+  }catch(e){ console.warn('Spot AI unreachable', e); }
   if(!document.getElementById('clog')) return;
   if(!j || !j.messages?.length){
     chat.busy = false;
