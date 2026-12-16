@@ -142,6 +142,31 @@ Return JSON: {"friend": "spot|sipper|social|sweet|pastry", "hello": "the friend'
   return res.status(200).json(check(o || {}));
 }
 
+/* ---------- Home: Gemini ranks the recommended cafés and writes each card's short reason tag ---------- */
+const RANK = `You rank cafés for the home screen of a cozy NYC café-finder app.
+Pick the best cafés for THIS user right now and order them best first. Weigh, in order: open right now (never rank a closed café above an open one; skip cafés that are closed now unless fewer than 4 are open), fit with their preferences and café-friend type, then walking time.
+For each pick write a "tag": 2-3 words saying why it's recommended, grounded ONLY in the café facts given (e.g. "Open late", "Usually quiet", "Great espresso", "Lots of food", "Plugs at tables", "Fast wifi", "Lots of seats", "1 min away", "Famous babka"). Never claim live conditions (crowds, noise right now) and never invent facts. No emoji.
+Return JSON: {"picks":[{"id":"cafe-id","tag":"Two words"}]} with 4 to 6 picks.`;
+async function rank(b, res){
+  const cafes = (Array.isArray(b.cafes) ? b.cafes : []).slice(0, 40);
+  const ids = new Set(cafes.map(c => c.id));
+  const task = `Local time: ${clip(b.time, 40)}.
+User: café friend "${clip(b.friend, 40)}"; preferences ${clip(JSON.stringify(b.prefs || {}), 700)}.
+CAFES (with "openNow" computed from today's hours; null = unknown): ${clip(JSON.stringify(cafes), 12000)}`;
+  const body = {systemInstruction:{parts:[{text:RANK}]}, contents:[{role:'user', parts:[{text:task}]}],
+    generationConfig:{responseMimeType:'application/json', maxOutputTokens:1024, temperature:0.3}};
+  const g = await generate(body, [], 7000, 5500);
+  if(!g.ok) return res.status(502).json({error:'upstream', status:g.status, model:g.model});
+  let o; try{ o = JSON.parse(g.text.replace(/^```json|```$/g,'').trim()); }catch{ return res.status(502).json({error:'bad_json'}); }
+  const seen = new Set(), picks = [];
+  for(const x of (Array.isArray(o?.picks) ? o.picks : [])){
+    if(!x || !ids.has(x.id) || seen.has(x.id)) continue; seen.add(x.id);
+    const tag = clip(String(x.tag || '').replace(/[^\p{L}\p{N} &'’.-]/gu, '').trim(), 24);
+    picks.push({id:x.id, tag}); if(picks.length === 6) break;
+  }
+  return res.status(200).json({picks});
+}
+
 export default async function handler(req, res){
   if(req.method === 'GET'){
     // /api/spot          -> is the key set?
@@ -157,6 +182,10 @@ export default async function handler(req, res){
   if(req.method !== 'POST') return res.status(405).json({error:'POST only'});
   if(!process.env.GEMINI_API_KEY) return res.status(503).json({error:'no_key'});
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  if(b.mode === 'rank'){
+    if(limited(clientId(req) + ':hopper', HOPPER_LIMIT_PER_HOUR)) return res.status(429).json({error:'limit'});
+    try{ return await rank(b, res); }catch(e){ console.error(e); return res.status(500).json({error:'server'}); }
+  }
   if(b.mode === 'hopper'){
     if(limited(clientId(req) + ':hopper', HOPPER_LIMIT_PER_HOUR)) return res.status(429).json({error:'limit'});
     try{ return await hopper(b, res); }catch(e){ console.error(e); return res.status(500).json({error:'server'}); }

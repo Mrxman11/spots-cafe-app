@@ -88,29 +88,145 @@ const ACTS = window.ACTS = {
 };
 
 /* ================= HOME ================= */
+/* ================= HOME =================
+   Top: Spot's bubble (tap to chat). Middle: "Picked for you" — Gemini orders the cafés and writes each card's
+   reason tag (falls back to the points ranking below). Bottom: a card that changes with your café friend. */
+const FRIEND_OF = () => S.companion || 'spot';
+const fname = () => S.friendName || 'Spot';
+const isOpen = c => { const o = window.openState(c); return o.known ? o.open : null; };
+const SIGNATURE = /babka|bombol|crêpe|crepe|cake|tiramisu|pastr|croissant|doughnut|cookie|muffin|focaccia|cornett/i;
+const SEATS_BIG = /lots of|plenty|spacious|communal|couches|back room|atrium|big (room|tables|space)/i;
+const COZY_SEATS = /couch|plush|armchair|corner|booth|cozy|quiet room|nook|velvet/i;
+// Short, fact-based reason tags. Order of preference depends on the café friend.
+const TAGS = {
+  late:  c => isOpen(c) && c.closes >= 20 && HOUR >= 15 && 'Open late',
+  quiet: c => c.noise === 'quiet' && 'Usually quiet',
+  plugs: c => c.outlets === 'yes' && 'Plugs at tables',
+  wifi:  c => c.wifi === 'yes' && 'Free wifi',
+  seats: c => SEATS_BIG.test(c.seats) && 'Lots of seats',
+  food:  c => c.food && c.food.split(',').length >= 3 && 'Lots of food',
+  espresso: c => /espresso/i.test(c.knownFor) && 'Great espresso',
+  sig:   c => c.knownFor && SIGNATURE.test(c.knownFor) && sigName(c),
+  near:  c => c.walk <= 3 && `${c.walk} min away`,
+};
+// "Signature Mille Crêpes; tiramisu latte" -> "Mille Crêpes"; "Tiramisu cups and matcha" -> "Tiramisu cups"
+function sigName(c){ let t = c.knownFor.split(/[;(,]/)[0].replace(/^(signature|the|house-?made)\s+/i,'').trim();
+  if(t.length > 22) t = t.split(/ and | with /)[0]; if(t.length > 22) t = t.split(' ').slice(0,3).join(' ');
+  return t.charAt(0).toUpperCase() + t.slice(1); }
+const TAG_ORDER = {spot:['plugs','wifi','seats','late','quiet','near'], sipper:['quiet','seats','late','sig','near'],
+  social:['seats','food','late','sig','near'], sweet:['sig','food','late','near'], pastry:['near','espresso','late','sig']};
+// Picks the first fitting tag that isn't already used on another card (so the carousel doesn't repeat itself).
+function localTag(c, used = new Set()){ let order = [...TAG_ORDER[FRIEND_OF()]]; if(HOUR >= 17 && !order.includes('late')) order.splice(2, 0, 'late');
+  const all = [...new Set([...order, 'sig', 'food', 'espresso', 'seats', 'quiet', 'wifi', 'late', 'near'])].map(k => TAGS[k](c)).filter(Boolean);
+  const t = all.find(x => !used.has(x)) || all[0] || (isOpen(c) ? 'Open now' : 'Worth a visit'); used.add(t); return t; }
+function localScore(c){ const f = FRIEND_OF(), p = S.prefs || {}, must = p.must || [], o = window.openState(c);
+  let s = o.known ? (o.open ? 4 : -8) : -1;
+  if(f==='spot') s += (c.outlets==='yes'?2:c.outlets==='limited'?.5:0) + (c.wifi==='yes'?1.5:0) + (c.laptops==='welcome'?1.5:c.laptops==='okay'?.5:0);
+  if(f==='sipper') s += (c.noise==='quiet'?2:c.noise==='soft buzz'?1:0) + (COZY_SEATS.test(c.seats)?1.5:0);
+  if(f==='social') s += (SEATS_BIG.test(c.seats)?2:0) + (c.food?1:0) + (c.noise==='lively'?.5:0);
+  if(f==='sweet') s += (SIGNATURE.test(c.knownFor+' '+c.food)?2.5:0);
+  if(f==='pastry') s += (c.walk<=3?2:0) + (/espresso/i.test(c.knownFor)?.5:0);
+  s += (must.includes('Wifi')&&c.wifi==='yes'?1:0) + (must.includes('Outlets')&&c.outlets==='yes'?1:0) + (must.includes('Snacks')&&c.food?1:0) + (must.includes('Restroom')&&c.restroom==='yes'?.5:0);
+  return s - .12 * c.walk; }
+const localRank = () => { const used = new Set(); return hoodCafes(S.hood).sort((a,b) => localScore(b) - localScore(a)).slice(0, 6).map(c => ({id:c.id, tag:localTag(c, used)})); };
+const rankKey = () => [S.hood, FRIEND_OF(), HOUR, JSON.stringify(S.prefs ? {w:S.prefs.why, m:S.prefs.must, n:S.prefs.noises, v:S.prefs.vibes} : 0)].join('|');
+let RANKING = null; // {key, picks, src}
+const recCard = (c, i, tag) => `<button class="rcard sk" data-go="cafe" data-p='${P({id:c.id})}'>
+  <span class="rank sk">${i+1}</span>
+  <span class="rtop">${photoBox(c, 104)}<span class="info"><span class="nm">${esc(c.name)}</span>
+    <span class="cap">${esc(c.cross.replace(/^(at|between) /,''))} · ${c.walk} min${(o => o.known ? (o.open ? ` · till ${o.until}` : ' · closed now') : '')(window.openState(c))}</span>
+    <span class="ds">${esc(c.desc)}</span></span></span>
+  <span class="rtag">${ic('d-sparkle')}${esc(tag)}</span></button>`;
+const recSkeleton = () => [0,1].map(() => `<div class="rcard sk skel"><span class="rtop"><span class="photo sk" style="width:104px;height:104px"></span><span class="info"><i></i><i></i><i></i></span></span><span class="rtag"><i></i></span></div>`).join('');
+const recHTML = r => { const used = new Set(r.picks.map(x => x.tag).filter(Boolean)); return r.picks.map((x,i) => recCard(C[x.id], i, x.tag || localTag(C[x.id], used))).join(''); };
+async function aiOn(){ if(window.__AI_ON !== undefined) return window.__AI_ON;
+  try{ const r = await fetch('api/spot'); const j = r.ok ? await r.json() : {}; window.__AI_ON = !!j.ok; }catch(e){ window.__AI_ON = false; } return window.__AI_ON; }
+async function ensureRank(){
+  const key = rankKey(); if(RANKING && RANKING.key === key) return;
+  const cached = S.ranking; if(cached && cached.key === key && cached.picks.every(x => C[x.id])){ RANKING = cached; return paintRank(); }
+  let picks = null, src = 'local';
+  if(await aiOn()){
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4500);
+    try{
+      const cafes = hoodCafes(S.hood).map(c => ({id:c.id, name:c.name, walkMin:c.walk, hours:c.hours, openNow:isOpen(c), wifi:c.wifi, outlets:c.outlets, laptops:c.laptops,
+        noise:c.noise, seating:c.seats, food:c.food, knownFor:c.knownFor, goodFor:c.goodFor}));
+      const r = await fetch('api/spot', {method:'POST', signal:ctl.signal, headers:{'content-type':'application/json'}, body:JSON.stringify({mode:'rank', cafes,
+        friend:S.personality || FRIEND_OF(), prefs:S.prefs || {}, time:window.NOW().toLocaleString('en-US',{weekday:'long', hour:'numeric', minute:'2-digit'})})});
+      const j = r.ok ? await r.json() : null;
+      if(j && j.picks && j.picks.length >= 3) { picks = j.picks.filter(x => C[x.id] && C[x.id].nb === S.hood); src = 'ai'; }
+    }catch(e){} finally{ clearTimeout(t); }
+  }
+  if(!picks || picks.length < 3){ picks = localRank(); src = 'local'; }
+  RANKING = S.ranking = {key, picks, src}; save(); paintRank();
+}
+function paintRank(){ const el = document.getElementById('recs'); if(!el || !RANKING) return;
+  el.innerHTML = recHTML(RANKING); el.classList.add('in');
+  const by = document.getElementById('pickby'); if(by) by.textContent = `${fname()} picked these for ${HOUR>=17?'tonight':'today'} · best first`; }
+
+/* ---- the card that changes with your café friend ---- */
+const FRIEND_CARD = {
+  spot: () => { // most outlets + seating, preferring the café you've visited most
+    const visits = id => S.visited.filter(v => v === id).length;
+    const c = hoodCafes(S.hood).filter(c => isOpen(c) !== false).sort((a,b) => fscore(b) - fscore(a))[0];
+    function fscore(c){ return visits(c.id)*3 + (c.outlets==='yes'?3:c.outlets==='limited'?1:0) + (c.wifi==='yes'?2:0) + (c.laptops==='welcome'?2:c.laptops==='okay'?1:0) + (SEATS_BIG.test(c.seats)?2:0) - .1*c.walk; }
+    return c && {c, eyebrow: visits(c.id) ? 'Your usual desk' : 'Your desk for today', title:`Best for laptops: ${c.short}`,
+      stats:[['outlet','Outlets', c.outlets==='yes'?'Plenty':c.outlets==='limited'?'A few':'Not sure'], ['wifi','Wifi', c.wifi==='yes'?'Yes':c.wifi==='no'?'No':'Not sure'],
+             ['laptop','Laptops', c.laptops==='welcome'?'Welcome':c.laptops==='okay'?'Okay':'Not sure'], ['people','Seats', SEATS_BIG.test(c.seats)?'Lots':'Some']], cta:'Claim a seat'}; },
+  sipper: () => {
+    const c = hoodCafes(S.hood).filter(c => isOpen(c)).sort((a,b) => sip(b) - sip(a))[0];
+    function sip(c){ return (c.noise==='quiet'?3:c.noise==='soft buzz'?1.5:c.noise==='lively'?-1.5:0) + (COZY_SEATS.test(c.seats)?2:0) + ((c.closes||0) - HOUR)/3 - .1*c.walk; }
+    const o = c && window.openState(c), left = c && c.closes ? Math.max(0, c.closes - (window.NOW().getHours() + window.NOW().getMinutes()/60)) : 0;
+    return c && {c, eyebrow:'A corner to linger', title:`No rush at ${c.short}`, stats:[['moon','Noise', c.noise==='unknown'?'Not sure':c.noise.replace(/^./,m=>m.toUpperCase())],
+      ['clock','Stay until', o.known?o.until:'Not sure'], ['book','Time left', left?`${Math.floor(left)}h ${Math.round((left%1)*60)}m`:'—'], ['heart','Seats', COZY_SEATS.test(c.seats)?'Cozy':'Some']], cta:'Find my corner'}; },
+  social: () => {
+    const c = hoodCafes(S.hood).filter(c => isOpen(c) !== false).sort((a,b) => soc(b) - soc(a))[0];
+    function soc(c){ return (SEATS_BIG.test(c.seats)?3:0) + (c.food?1.5:0) + (c.noise==='lively'?1:0) + (isOpen(c)?2:0) - .1*c.walk; }
+    return c && {c, eyebrow:'Bring the crew', title:`Room for everyone at ${c.short}`, stats:[['people','Seats', SEATS_BIG.test(c.seats)?'Lots':'Some'],
+      ['cup','Food', c.food ? 'Yes' : 'Drinks'], ['chat','Vibe', c.noise==='unknown'?'Not sure':c.noise.replace(/^./,m=>m.toUpperCase())], ['walk','Walk', `${c.walk} min`]], cta:"Let's go", act:'meetup'}; },
+  sweet: () => {
+    const list = hoodCafes(S.hood).filter(c => isOpen(c) !== false && SIGNATURE.test(c.knownFor)), day = Math.floor(window.NOW().getTime()/864e5);
+    const c = list.length ? list.sort((a,b)=>a.id<b.id?-1:1)[day % list.length] : null;
+    return c && {c, eyebrow:'Treat of the day', title:c.knownFor.split(/[;(]/)[0].trim(), big:true, line:`at ${c.short} · ${c.walk} min walk`, cta:'Go get it'}; },
+  pastry: () => {
+    const list = hoodCafes(S.hood).filter(c => isOpen(c)).sort((a,b) => a.walk - b.walk), c = list[0];
+    return c && {c, eyebrow:'Quickest cup', title:`${c.short}, ${c.walk} min away`, alts:list.slice(1,3), cta:'Walk there'}; },
+};
+function friendCard(){ const k = FRIEND_OF(), d = FRIEND_CARD[k] && FRIEND_CARD[k](); if(!d) return '';
+  const c = d.c, o = window.openState(c);
+  return `<section class="fcard sk fc-${k}">
+    <div class="fc-head"><img src="a/mascot-${k}.svg" alt=""><div><span class="eyebrow">${esc(d.eyebrow)}</span><span class="cap">${esc(fname())}'s pick for a ${esc((S.personality||'Locked-in Regular'))}</span></div></div>
+    ${d.big ? `<div class="fc-hero" style="background-image:url('${esc(c.photo||'')}')"></div>` : ''}
+    <h3 class="fc-title">${esc(d.title)}</h3>
+    ${d.line ? `<p class="fc-line">${esc(d.line)}${o.known&&o.open?` · open till ${o.until}`:''}</p>` : ''}
+    ${d.stats ? `<div class="fc-stats">${d.stats.map(([i,l,v])=>`<div>${ic(i,'s28')}<span class="cap">${l}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+    ${d.alts ? `<div class="fc-alts">${d.alts.map(a=>`<button data-go="cafe" data-p='${P({id:a.id})}'><b>${esc(a.short)}</b><span>${a.walk} min</span></button>`).join('')}</div>` : ''}
+    <div class="fc-cta">${d.act?`<button class="btn2 sk sm" data-act="${d.act}" data-id="${c.id}">Invite friends</button>`:''}${btn(d.cta,'arrow',`data-go="cafe" data-p='${P({id:c.id})}'`).replace('class="btn"','class="btn sm"')}</div>
+  </section>`; }
+ACTS.meetup = async (t) => { const c = C[t.dataset.id], text = `Meet at ${c.name} (${c.addr})?`;
+  try{ if(navigator.share){ await navigator.share({title:'Meet up?', text}); return; } await navigator.clipboard.writeText(text); toast('Invite copied. Paste it in your group chat!'); }catch(e){ toast('Invite: ' + text); } };
+
 const openFirst = list => list.map((c,i)=>({c,i,o:window.openState(c)})).sort((a,b)=>((b.o.open?1:0)-(a.o.open?1:0)) || a.i-b.i).map(x=>x.c);
 const openPill = c => { const o = window.openState(c); return o.known && o.open ? ['Open till '+o.until,'clock'] : null; };
 window.UI_OPEN = {openFirst, openPill};
-SCREENS.home = () => { const hc = openFirst(window.ranked(S.hood,'work')).slice(0,4);
+SCREENS.home = () => {
+  const ready = RANKING && RANKING.key === rankKey() ? RANKING : (S.ranking && S.ranking.key === rankKey() && S.ranking.picks.every(x=>C[x.id]) ? (RANKING = S.ranking) : null);
   return `${sbar()}
-<header class="hdr" style="padding-bottom:6px">
-  <div class="t"><button class="eyebrow hoodbtn" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1">${GREET}, ${esc(S.name)}!</h1></div>
-  <button class="ib sk" data-go="search" aria-label="Search">${gl('search')}</button>
-  <button data-tab="me" aria-label="Profile">${ic('user')}</button>
+<header class="hdr hhdr">
+  <div class="t"><button class="eyebrow hoodbtn one" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1 one">${GREET}, ${esc(S.name)}!</h1></div>
 </header>
-<main class="body stack g14" style="padding-bottom:170px">
-  <div class="msg-row">${mascot('mascot')}
-    <div class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}</div>
-    <img src="a/cloud.svg" alt="" style="position:absolute;right:-10px;bottom:-8px;width:40px;z-index:4"></div>
+<main class="body stack g14" style="padding-bottom:120px">
+  <button class="msg-row hbub" data-go="chat" data-p='${P({k:'home'})}' aria-label="Chat with ${esc(fname())}">${mascot('mascot')}
+    <span class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}
+      <span class="chatcta">${ic('chat','s22')}Chat with me</span></span>
+    <img src="a/cloud.svg" alt="" class="hcloud"></button>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
-  <h2 class="h2" style="margin-top:4px">What's the plan?</h2>
-  <div class="between">${[['work','laptop','Work','Laptop friendly'],['meet','people','Meet','Catch up'],['taste','star','Taste','Best coffee']].map(([m,i,t,s])=>
-    `<button class="tile sk stitch" data-go="mode" data-p='${P({m})}'>${ic(i,'s54')}<b>${t}</b><span class="cap">${s}</span></button>`).join('')}</div>
-  <div class="between" style="padding-top:4px"><h2 class="h2">Good for working nearby</h2><button class="link" data-go="results">See all</button></div>
-  <div class="hscroll">${hc.map((c,i)=>ccard(c,i+1,{w:300,pill:openPill(c)})).join('')}</div>
+  <div class="between" style="padding-top:2px"><h2 class="h2">Picked for you</h2><button class="link" data-go="results">See all</button></div>
+  <div class="cap pickby" id="pickby">${ready?`${esc(fname())} picked these for ${HOUR>=17?'tonight':'today'} · best first`:`${esc(fname())} is picking the best spots for you…`}</div>
+  <div class="hscroll recs ${ready?'in':''}" id="recs">${ready?recHTML(ready):recSkeleton()}</div>
+  ${friendCard()}
 </main>
-<button class="chatbar sk" data-go="chat" data-p='${P({k:'home'})}'>${mascot('cb-m')}<span>${HOUR>=17?'Where to tonight?':'Where to today?'}</span>${ic('mic','s36')}<span class="send sk">${gl('send')}</span></button>
 ${dock('home')}`; };
+SCREENS.home.after = () => { ensureRank(); };
 ACTS.hood = () => { const ks = Object.keys(window.HOODS); S.hood = ks[(ks.indexOf(S.hood)+1)%ks.length]; S.mapPos = null; save(); toast('Showing '+HOODNAME()); render(''); };
 const locBanner = (t) => `<div class="locb sk">${ic('pin','s34')}<div style="flex:1"><b>Location is off</b><div>${t}</div></div><button class="chip sk sm2" data-act="loc">Turn on</button></div>`;
 ACTS.loc = () => { S.location = !S.location; save(); toast(S.location?'Location on':'Location off'); render(''); };

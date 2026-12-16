@@ -42,7 +42,9 @@ Open **`https://YOUR-SITE/?demo`** (add `&name=Alex` to greet someone by name). 
 | Sweet Tooth | Treat myself | Wifi + Snacks | Soft buzz | Quirky & arty |
 | Pure Pastry | Coffee to go | Snacks + Sunlight | Lively is fine | Bright & airy |
 
-**Flow 2: Ask Spot (audience picks).** On Home, tap the chat bar ("Where to tonight?").
+**Home.** Spot's bubble at the top opens the chat ("Chat with me"). **Picked for you** is a carousel ranked by Gemini (best first), each card with a short reason tag ("Open late", "Usually quiet", "Plugs at tables"…) grounded in the café data. While it thinks, Home shows "…is picking the best spots for you"; if the AI is slow (~4.5s) or off, a points ranking takes over. The order is kept for the hour. Below it, a card that changes with your café friend: Locked-in Regular → best laptop café (outlets, wifi, laptop rules, seats; your most-visited one if you've checked in); Slow Sipper → a quiet, cozy café and how long you can stay; Social Regular → the café with room for a group, plus "Invite friends"; Sweet Tooth → treat of the day (rotates daily); Pure Pastry → the closest open café plus two backups.
+
+**Flow 2: Ask Spot (audience picks).** On Home, tap Spot's bubble ("Chat with me").
 
 | They pick | Then | Spot suggests |
 |---|---|---|
