@@ -58,10 +58,10 @@ const STEPS = [
   {scene:'edge',paw:1,key:'why',ph:'Or type your own...',cap:'Pick any that fit, then send',
    bot:(a)=>[a.who?'Just a frog who knows every café in these woods! Shall we? First stop: what brings you to cafés?':'Yay! First stop: what brings you to cafés?'],
    q:()=>'First stop: what brings you to cafés?',
-   chips:['Work solo','Take calls','Meet people','Read & relax','Coffee to go'],
+   chips:['Work solo','Take calls','Meet people','Read & relax','Coffee to go','Treat myself'],
    say:v=>v.includes('Work solo')&&v.includes('Take calls')?'Mostly heads-down work, but I take calls most afternoons.':list(v)},
   {scene:'deep',paw:2,key:'must',ph:'Or describe your must-haves...',cap:'Pick as many as you like, then send',
-   bot:(a)=>[a.why.includes('Take calls')?"Calls in the afternoon, noted. I'll look for booths!":a.why.includes('Meet people')?"A social one! I'll find tables that fit everyone.":'Noted!','Now pack your satchel. What can’t you work without?'],
+   bot:(a)=>[a.why.includes('Take calls')?"Calls in the afternoon, noted. I'll look for booths!":a.why.includes('Meet people')?"A social one! I'll find tables that fit everyone.":a.why.includes('Treat myself')?"A treat seeker! I'll keep my nose out for pastry cases.":'Noted!','Now pack your satchel. What can’t you work without?'],
    q:()=>'Now pack your satchel. What can’t you go without?',
    chips:['Wifi','Outlets','Restroom','Snacks','Sunlight','Big tables'],
    say:v=>v.includes('Wifi')&&v.includes('Outlets')&&v.includes('Restroom')?'Wifi and outlets. And a clean bathroom, honestly.':list(v)},
@@ -149,7 +149,7 @@ async function hopCall(payload, ms){
 }
 // Instant keyword matching: the fallback when the AI is slow, off or unavailable (and it works offline).
 const KW = {
-  why:[['Work solo',/work|laptop|study|focus|code|coding|write|writing|email|homework|deadline|grind/i],['Take calls',/call|meeting|zoom|teams|interview|phone/i],
+  why:[['Treat myself',/treat|sweet|pastr|cake|dessert|croissant|cookie|doughnut|donut|chocolate|snack/i],['Work solo',/work|laptop|study|focus|code|coding|write|writing|email|homework|deadline|grind/i],['Take calls',/call|meeting|zoom|teams|interview|phone/i],
        ['Meet people',/friend|meet|date|people|social|group|catch up|hang/i],['Read & relax',/read|book|relax|chill|journal|unwind|people.?watch|sketch|draw/i],
        ['Coffee to go',/to.?go|grab|quick|commute|on the way|takeaway|run in/i]],
   must:[['Wifi',/wi-?fi|internet|connection/i],['Outlets',/outlet|plug|charg|power|battery/i],['Restroom',/bathroom|restroom|toilet|loo/i],
@@ -224,20 +224,8 @@ function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
 function myWords(){ return ['why','must','noise','vibe','hoods'].filter(k => ob.notes[k]).map(k => ob.words[k] || (ob.notes[k].length > 40 ? ob.notes[k].slice(0,38)+'…' : ob.notes[k])).slice(0,4); }
 // The friend is chosen from ALL answers. Hopper's AI decides when it's available (weighing what people typed);
 // otherwise a points system over every answer decides, so it still changes with each audience.
-function pickFriendLocal(){ const p = prefs(), w = p.why, m = p.must, words = Object.values((ob && ob.notes) || {}).join(' ');
-  const pts = {spot:0, sipper:0, social:0, sweet:0, pastry:0}, add = (k, n) => pts[k] += n;
-  if(w.includes('Work solo')) add('spot',3); if(w.includes('Take calls')) add('spot',3); if(w.includes('Read & relax')) add('sipper',3);
-  if(w.includes('Meet people')) add('social',3); if(w.includes('Coffee to go')) add('pastry',3);
-  if(m.includes('Wifi')) add('spot',1); if(m.includes('Outlets')) add('spot',1); if(m.includes('Big tables')) add('social',1.5);
-  if(m.includes('Snacks')) add('sweet',2.5); if(m.includes('Sunlight')) add('sipper',1);
-  const ns = p.noises || [p.noise], vs = p.vibes || [p.vibe];
-  if(ns.includes('Library quiet')){ add('sipper',1.5); add('spot',0.5); } if(ns.includes('Lively is fine')){ add('social',1.5); add('pastry',0.5); }
-  if(vs.includes('Warm & cozy')) add('sipper',1); if(vs.includes('Quirky & arty')) add('social',1); if(vs.includes('Bright & airy')) add('pastry',0.5); if(vs.includes('Green & leafy')) add('sipper',0.5);
-  if(/pastr|cake|croissant|sweet|dessert|cookie|treat|doughnut|donut|chocolate/i.test(words)) add('sweet',3);
-  if(/book|read|novel|journal|slow|linger/i.test(words)) add('sipper',2);
-  if(/friend|date|group|people/i.test(words)) add('social',2);
-  if(/work|laptop|study|call|deadline/i.test(words)) add('spot',2);
-  return Object.keys(pts).sort((a,b) => pts[b]-pts[a])[0]; }
+// Points-based pick (public/friendscore.js has the weights): used when the AI isn't choosing.
+function pickFriendLocal(){ return window.FRIEND_SCORE.score(prefs(), Object.values((ob && ob.notes) || {}).join(' ')).winner; }
 function pickFriend(){ return (ob && ob.friendAI && ob.friendAI.friend) || pickFriendLocal(); }
 function startFriend(){
   const seq = ob.fseq = (ob.fseq||0) + 1, p = prefs(), h0 = S.hood;

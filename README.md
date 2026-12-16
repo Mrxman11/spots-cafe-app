@@ -32,6 +32,16 @@ Open **`https://YOUR-SITE/?demo`** (add `&name=Alex` to greet someone by name). 
 
 **Hopper listens when you type.** Taps stay instant and scripted. If you *type* an answer instead, Hopper's AI reacts to what was actually said (one short line), turns it into the right options, and saves it under "In your words" in the notebook. The café friend is decided from **all** the answers, with typed words counting most, and the reveal says why ("You said…"). If the AI takes longer than about 5 seconds or is down, Hopper uses his scripted line and keyword matching, so the demo never stalls. Hopper has his own limit (`HOPPER_LIMIT_PER_HOUR`, default 200), separate from Spot's.
 
+**Which café friend you get.** Every answer adds points to the friends (weights in `public/friendscore.js`). The first question is worth 2 per pick, shared out when several are picked, so must-haves, noise and vibe can swing the result. Across typical answers each friend comes up about 20% of the time (`node tools/friend_balance.mjs` shows the split). When the AI is on, it chooses using the same idea and weighs typed words most. Sure-fire answer sets if you want to steer:
+
+| Friend | Why | Must-haves | Noise | Vibe |
+|---|---|---|---|---|
+| Locked-in Regular | Work solo | Wifi + Outlets | Library quiet | Bright & airy |
+| Slow Sipper | Read & relax | Restroom + Sunlight | Library quiet | Warm & cozy |
+| Social Regular | Meet people | Restroom + Big tables | Lively is fine | Quirky & arty |
+| Sweet Tooth | Treat myself | Wifi + Snacks | Soft buzz | Quirky & arty |
+| Pure Pastry | Coffee to go | Snacks + Sunlight | Lively is fine | Bright & airy |
+
 **Flow 2: Ask Spot (audience picks).** On Home, tap the chat bar ("Where to tonight?").
 
 | They pick | Then | Spot suggests |

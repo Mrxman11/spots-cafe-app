@@ -130,7 +130,7 @@ Return JSON: {"reply": "your one-line reaction to exactly what they typed", "pic
     task = `Their answers (taps): ${answers}.
 Things they typed in their own words: ${notes}.
 Friends to choose from: ${JSON.stringify(FRIEND_INFO)}.
-Choose the ONE friend that best fits the whole picture (weigh their own words most). ${cafe ? `Their first café pick will be: ${cafe}.` : ''}
+Choose the ONE friend that best fits the whole picture: weigh their own words most, then ALL their answers together (must-haves, noise and vibe count as much as the first question). Don't default to the Locked-in Regular; pick it only when work or calls clearly dominate. "Treat myself" points to the Sweet Tooth. ${cafe ? `Their first café pick will be: ${cafe}.` : ''}
 Return JSON: {"friend": "spot|sipper|social|sweet|pastry", "hello": "the friend's first words to them, in the friend's own voice, referencing something they said (max 16 words)", "because": "one sentence, second person, on why this friend fits them, quoting or echoing their words (max 22 words)", "cafeLine": "${cafe ? "one sentence linking what they said to the café pick, using only the café facts given (max 22 words)" : ''}"}`;
     check = o => ({friend: FRIEND_INFO[o.friend] ? o.friend : '', hello: clip(o.hello, 140), because: clip(o.because, 180), cafeLine: cafe ? clip(o.cafeLine, 180) : ''});
   }
