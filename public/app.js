@@ -131,13 +131,13 @@ function localScore(c){ const f = FRIEND_OF(), p = S.prefs || {}, must = p.must 
 const localRank = () => { const used = new Set(); return hoodCafes(S.hood).sort((a,b) => localScore(b) - localScore(a)).slice(0, 6).map(c => ({id:c.id, tag:localTag(c, used)})); };
 const rankKey = () => [S.hood, FRIEND_OF(), HOUR, JSON.stringify(S.prefs ? {w:S.prefs.why, m:S.prefs.must, n:S.prefs.noises, v:S.prefs.vibes} : 0)].join('|');
 let RANKING = null; // {key, picks, src}
-const recCard = (c, i, tag) => `<button class="rcard sk" data-go="cafe" data-p='${P({id:c.id})}'>
+const recCard = (c, i, tag) => `<button class="hrec sk" data-go="cafe" data-p='${P({id:c.id})}'>
   <span class="rank sk">${i+1}</span>
   <span class="rtop">${photoBox(c, 96)}<span class="info"><span class="nm">${esc(c.name)}</span>
     <span class="cap">${esc(c.cross.replace(/^(at|between) /,''))} · ${c.walk} min${(o => o.known ? (o.open ? ` · till ${o.until}` : ' · closed now') : '')(window.openState(c))}</span>
     <span class="ds">${esc(c.desc)}</span></span></span>
   <span class="rtag">${ic('d-sparkle')}${esc(tag)}</span></button>`;
-const recSkeleton = () => [0,1].map(() => `<div class="rcard sk skel"><span class="rtop"><span class="photo sk" style="width:96px;height:96px"></span><span class="info"><i></i><i></i><i></i></span></span><span class="rtag"><i></i></span></div>`).join('');
+const recSkeleton = () => [0,1].map(() => `<div class="hrec sk skel"><span class="rtop"><span class="photo sk" style="width:96px;height:96px"></span><span class="info"><i></i><i></i><i></i></span></span><span class="rtag"><i></i></span></div>`).join('');
 const recHTML = r => { const used = new Set(r.picks.map(x => x.tag).filter(Boolean)); return r.picks.map((x,i) => recCard(C[x.id], i, x.tag || localTag(C[x.id], used))).join(''); };
 async function aiOn(){ if(window.__AI_ON !== undefined) return window.__AI_ON;
   try{ const r = await fetch('api/spot'); const j = r.ok ? await r.json() : {}; window.__AI_ON = !!j.ok; }catch(e){ window.__AI_ON = false; } return window.__AI_ON; }
@@ -386,6 +386,18 @@ const mapsUrl = c => 'https://www.google.com/maps/search/?api=1&query=' + encode
 const heroBg = (c, lift = 96) => !c.photo ? '' : /\.svg$/i.test(c.photo)
   ? `style="background:url('${esc(c.photo)}') center -${lift}px/100% auto no-repeat, #E5C7AD"`
   : `style="background:url('${esc(c.photo)}') center/cover"`;
+// Header pills: "Open • Until 8:30 PM" / "Closed • Opens 7 AM", or a cleaned-up hours string when we can't compute it.
+const fmtT = h => window.fmtHour(h).replace(/(am|pm)$/, m => ' ' + m.toUpperCase());
+function hoursPill(c){ const o = window.openState(c);
+  if(o.known) return o.open ? {cls:'open', t:`Open • Until ${fmtT(c.closes)}`} : o.later ? {cls:'shut', t:`Closed • Opens ${fmtT(c.opens)}`} : {cls:'shut', t:'Closed now'};
+  let h = (c.hours || '').replace(/\([^)]*\)/g, '').replace(/^about\s+/i, '').split(/[;,]/)[0].trim();
+  if(!h || /not listed/i.test(h)) return {cls:'unk', t:'Hours not listed'};
+  h = h.replace(/(\d)(am|pm)/gi, (m, d, ap) => d + ' ' + ap.toUpperCase());
+  return {cls:'unk', t: h.length > 24 ? h.slice(0, 23).trim() + '…' : h};
+}
+// "Lots of seats: couches, plush chairs, and window stools; some outdoor seats" -> ["Lots of seats","Couches","Plush chairs","Window stools","Some outdoor seats"]
+const toChips = v => (Array.isArray(v) ? v : String(v || '').split(/\s*[;,:]\s*|\s+and\s+|\s+plus\s+/i))
+  .map(x => x.replace(/^(and|plus|with)\s+/i, '').trim()).filter(x => x && x.length > 1).map(x => x.charAt(0).toUpperCase() + x.slice(1)).slice(0, 8);
 SCREENS.cafe = (p) => {
   const c = C[p.id] || Object.values(C)[0], tab = p.tab || 'info';
   return `<div class="hero" ${heroBg(c)}>${sbar()}
@@ -393,7 +405,7 @@ SCREENS.cafe = (p) => {
       <button class="savetog sk ${S.saved[c.id]?'on':''}" data-act="save" data-id="${c.id}"><span>${S.saved[c.id]?'Saved':'Save'}</span><i>${ic(S.saved[c.id]?'g-heart':'heart','s22')}</i></button>
       <button class="ib sk" data-go="map" data-p='${P({sel:c.id})}' aria-label="Show on map">${gl('arrow','up')}</button></div>
     ${c.photo?'':`<div class="ph-label"><b>${ic(c.icon,'s54')}</b><span class="cap" style="color:var(--cocoa)">No photos yet</span></div>`}
-    <div class="nameplate sk"><i class="dot"></i><div style="flex:1"><b>${esc(c.short)}</b><span>${c.walk} min walk · ${esc(c.area)}</span></div>
+    <div class="nameplate sk"><div style="flex:1;min-width:0"><b>${esc(c.short)}</b><span class="hpills">${(h => `<span class="hpill ${h.cls}"><i></i>${esc(h.t)}</span>`)(hoursPill(c))}<span class="hpill walk">${ic('walk')}${c.walk} min walk</span></span></div>
       <button class="going sk push-s" data-go="checkin" data-p='${P({id:c.id})}'>I'm going ${gl('arrow')}</button></div>
     <div class="ftabs">${TABS.map(([k,l,bg])=>`<button class="ftab sk ${k===tab?'on':''}" style="--tb:${bg}" data-go="cafe" data-replace data-p='${P({id:c.id,tab:k})}'><span class="ti">${TICON[k]}</span>${l}</button>`).join('')}</div>
   </div>
@@ -403,8 +415,8 @@ SCREENS.cafe = (p) => {
 const SW = [['wifi','Wifi','wifi'],['outlet','Outlets','outlet'],['moon','Quiet','moon'],['sun','Patio','sun'],['door','Restroom','restroom']];
 const srcName = u => { try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } };
 const DRAWER = {
-  info: c => `<p class="about">${esc(c.desc)}</p><div class="facts">${[['clock','HOURS',c.hours],['walk','DISTANCE',c.walk+' min walk'],['star','KNOWN FOR',c.knownFor||'Coffee'],['people','SEATING',c.seats]].map(([i,l,v])=>
-      `<div class="fact">${ic(i,'s40')}<div><b>${l}</b><span>${esc(v)}</span></div></div>`).join('')}</div>
+  info: c => `<p class="about">${esc(c.desc)}</p><div class="facts">${[['star','KNOWN FOR',c.knownFor||'Coffee','kf'],['people','SEATING',c.seats,'st']].map(([i,l,v,k])=>
+      `<section class="fact"><h4>${ic(i)}${l}</h4><div class="fchips">${toChips(v).map(x=>`<span class="fchip ${k}">${esc(x)}</span>`).join('')}</div></section>`).join('')}</div>
     <h3 class="flab" style="margin-top:16px">Good for</h3>
     <div class="swatches">${SW.map(([i,l,k])=>{const v=c.good[k];
       return `<div class="sw ${v===false?'off':v===null?'unk':''}"><span class="dotw">${ic(i,'s42')}${v?`<img class="chk" src="a/g-check.svg" alt="">`:v===null?'<em class="qb">?</em>':''}</span><span>${v===false?'No '+l.toLowerCase():v===null?l+'?':l}</span></div>`}).join('')}</div>
