@@ -411,3 +411,34 @@
 .wx>span{display:flex;flex-direction:column;line-height:1.05}
 .wx b{font:700 var(--t-label) var(--fd)}
 .wx>span>span{font:600 var(--t-micro) var(--nu);color:var(--caramel)}
+/* home: everything fits on one screen above the tab bar */
+.hbody{gap:10px;padding-bottom:88px;padding-top:2px}
+.hhdr{padding-bottom:2px}
+.hbub .mascot{width:58px;height:60px}
+.hbub .bubble{font-size:var(--t-label);padding:10px 14px;gap:6px}
+.chatcta{padding:3px 11px 3px 5px;font-size:var(--t-caption)}
+.chatcta .ic{width:18px;height:18px}
+.hsec{align-items:flex-end;padding-top:0}
+.hsec .pickby{margin-top:1px}
+.recs{padding-top:12px;padding-bottom:4px}
+.rcard{padding:10px 12px;gap:8px}
+.rcard .ds{-webkit-line-clamp:2}
+.rtag{padding:4px 11px 4px 7px}
+.fcard{padding:12px;gap:8px;margin-top:0}
+.fc-head img{width:40px;height:40px}
+.fc-head .eyebrow{margin-bottom:1px;font-size:var(--t-caption)}
+.fc-head .cap{font-size:var(--t-caption)}
+.fc-title{font-size:var(--t-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-line{margin:-6px 0 0;font-size:var(--t-caption)}
+.fc-hero{height:88px;background-position:center 74%}
+.fc-stats{gap:6px}
+.fc-stats>div{padding:6px 4px;gap:1px}
+.fc-stats .ic{width:22px;height:22px}
+.fc-alts button{padding:6px 10px}
+.fc-cta .btn.sm{min-height:44px}
+.fc-cta .btn2.sm{min-height:44px}
+/* spare height on taller phones goes into the gaps between sections, never into scrolling */
+.hbody>*{flex:none}
+.hbody>.hgrow{flex:1 1 0;max-height:26px;min-height:0;display:block}
+.hbody>.hgrow.last{max-height:18px}
+.fc-sweet .fc-hero{height:110px}

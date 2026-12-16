@@ -133,11 +133,11 @@ const rankKey = () => [S.hood, FRIEND_OF(), HOUR, JSON.stringify(S.prefs ? {w:S.
 let RANKING = null; // {key, picks, src}
 const recCard = (c, i, tag) => `<button class="rcard sk" data-go="cafe" data-p='${P({id:c.id})}'>
   <span class="rank sk">${i+1}</span>
-  <span class="rtop">${photoBox(c, 104)}<span class="info"><span class="nm">${esc(c.name)}</span>
+  <span class="rtop">${photoBox(c, 96)}<span class="info"><span class="nm">${esc(c.name)}</span>
     <span class="cap">${esc(c.cross.replace(/^(at|between) /,''))} · ${c.walk} min${(o => o.known ? (o.open ? ` · till ${o.until}` : ' · closed now') : '')(window.openState(c))}</span>
     <span class="ds">${esc(c.desc)}</span></span></span>
   <span class="rtag">${ic('d-sparkle')}${esc(tag)}</span></button>`;
-const recSkeleton = () => [0,1].map(() => `<div class="rcard sk skel"><span class="rtop"><span class="photo sk" style="width:104px;height:104px"></span><span class="info"><i></i><i></i><i></i></span></span><span class="rtag"><i></i></span></div>`).join('');
+const recSkeleton = () => [0,1].map(() => `<div class="rcard sk skel"><span class="rtop"><span class="photo sk" style="width:96px;height:96px"></span><span class="info"><i></i><i></i><i></i></span></span><span class="rtag"><i></i></span></div>`).join('');
 const recHTML = r => { const used = new Set(r.picks.map(x => x.tag).filter(Boolean)); return r.picks.map((x,i) => recCard(C[x.id], i, x.tag || localTag(C[x.id], used))).join(''); };
 async function aiOn(){ if(window.__AI_ON !== undefined) return window.__AI_ON;
   try{ const r = await fetch('api/spot'); const j = r.ok ? await r.json() : {}; window.__AI_ON = !!j.ok; }catch(e){ window.__AI_ON = false; } return window.__AI_ON; }
@@ -215,16 +215,18 @@ SCREENS.home = () => {
   <div class="t"><button class="eyebrow hoodbtn one" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1 one" style="--gsz:${(n => n <= 19 ? '1.625rem' : n <= 23 ? '1.375rem' : '1.2rem')((GREET + S.name).length + 3)}">${GREET}, ${esc(S.name)}!</h1></div>
   <div class="wx sk" id="wx" ${WX && WX.hood===S.hood ? '' : 'hidden'}>${WX && WX.hood===S.hood ? wxHTML(WX) : ''}</div>
 </header>
-<main class="body stack g14" style="padding-bottom:120px">
+<main class="body stack hbody">
   <button class="msg-row hbub" data-go="chat" data-p='${P({k:'home'})}' aria-label="Chat with ${esc(fname())}">${mascot('mascot')}
     <span class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}
       <span class="chatcta">${ic('chat','s22')}Chat with me</span></span>
 </button>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
-  <div class="between" style="padding-top:2px"><h2 class="h2">Picked for you</h2><button class="link" data-go="results">See all</button></div>
-  <div class="cap pickby" id="pickby">${ready?`${esc(fname())} picked these for ${HOUR>=17?'tonight':'today'} · best first`:`${esc(fname())} is picking the best spots for you…`}</div>
+  <i class="hgrow"></i>
+  <div class="between hsec"><div><h2 class="h2">Picked for you</h2><div class="cap pickby" id="pickby">${ready?`${esc(fname())} picked these for ${HOUR>=17?'tonight':'today'} · best first`:`${esc(fname())} is picking the best spots for you…`}</div></div><button class="link" data-go="results">See all</button></div>
   <div class="hscroll recs ${ready?'in':''}" id="recs">${ready?recHTML(ready):recSkeleton()}</div>
+  <i class="hgrow"></i>
   ${friendCard()}
+  <i class="hgrow last"></i>
 </main>
 ${dock('home')}`; };
 SCREENS.home.after = () => { ensureRank(); ensureWeather(); };

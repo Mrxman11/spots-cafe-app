@@ -288,7 +288,8 @@ SCREENS.ob10 = () => {
   const rows = [...(p.words?.length?[['words',p.words]]:[]),['why',p.why],['must',p.must],['noise',p.noises||[p.noise]],['vibe',p.vibes||[p.vibe]],['hoods',p.hoods],['loc',[S.location?'While using the app':'Off']]];
   return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
   <main class="body stack g12" style="padding:0 24px 110px;position:relative;z-index:2">
-    <div class="msg-row"><button class="ib sk" data-back aria-label="Back" style="position:absolute;left:0;top:0;z-index:5">${gl('back','back')}</button><img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:60px;height:62px;margin-left:8px;flex:none"><div class="bubble sk" style="border-radius:20px">I wrote down everything you love. Check it over!</div></div>
+    <div class="row">${'<button class="ib sk" data-back aria-label="Back">'+gl('back','back')+'</button>'}</div>
+    <div class="msg-row"><img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:60px;height:62px;flex:none"><div class="bubble sk" style="border-radius:20px">I wrote down everything you love. Check it over!</div></div>
     <div class="notebook sk"><div class="rings">${'<i></i>'.repeat(14)}</div>
       <h2 class="h2" style="font-size:var(--t-heading)">${esc(nm)}’s notes about you</h2><span class="cap">Tap any line to change it</span>
       ${rows.map(([k,v])=>`<div class="nline"><div class="between"><b>${PW[k]}</b>${k==='words'?'':`<button class="cap" data-act="editpref" data-k="${k}" style="font:600 var(--t-micro) var(--fd)">edit</button>`}</div><div class="chips">${v.map(x=>`<span class="chip sk on sm2">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>
