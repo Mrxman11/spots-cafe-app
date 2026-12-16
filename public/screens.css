@@ -359,7 +359,7 @@
 .hhdr .t{min-width:0}
 .hhdr .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block;text-align:left}
 .hhdr .hoodbtn.one{display:inline-flex}
-.hhdr h1.one{font-size:clamp(1.3rem, 6.4vw, var(--t-display))}
+.hhdr h1.one{font-size:var(--gsz, var(--t-display))}
 .hbub{width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer}
 .hbub .bubble{display:flex;flex-direction:column;gap:8px}
 .chatcta{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:var(--honey);border-radius:16px;padding:4px 12px 4px 6px;font:600 var(--t-small) var(--fd);box-shadow:0 2px 0 var(--cocoa)}
@@ -400,3 +400,14 @@
 .fc-alts b{font:600 var(--t-small) var(--fd)}.fc-alts span{font:600 var(--t-caption) var(--nu);color:var(--caramel)}
 .fc-cta{display:flex;gap:8px;align-items:center}
 .fc-cta .btn{flex:1}
+/* home tweaks: centered carousel, chat button on the right, temperature card */
+.recs{padding-left:calc(50% + 24px - 161px);padding-right:calc(50% + 24px - 161px);scroll-padding-inline:calc(50% + 24px - 161px)}
+.recs>*{scroll-snap-align:center}
+.chatcta{align-self:flex-end}
+.hhdr{align-items:flex-start}
+.wx{flex:none;display:flex;align-items:center;gap:6px;background:var(--butter);border-radius:16px;padding:6px 10px 6px 6px;margin-top:2px}
+.wx[hidden]{display:none}
+.wx .ic{width:28px;height:28px}
+.wx>span{display:flex;flex-direction:column;line-height:1.05}
+.wx b{font:700 var(--t-label) var(--fd)}
+.wx>span>span{font:600 var(--t-micro) var(--nu);color:var(--caramel)}

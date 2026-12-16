@@ -212,13 +212,14 @@ SCREENS.home = () => {
   const ready = RANKING && RANKING.key === rankKey() ? RANKING : (S.ranking && S.ranking.key === rankKey() && S.ranking.picks.every(x=>C[x.id]) ? (RANKING = S.ranking) : null);
   return `${sbar()}
 <header class="hdr hhdr">
-  <div class="t"><button class="eyebrow hoodbtn one" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1 one">${GREET}, ${esc(S.name)}!</h1></div>
+  <div class="t"><button class="eyebrow hoodbtn one" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1 one" style="--gsz:${(n => n <= 19 ? '1.625rem' : n <= 23 ? '1.375rem' : '1.2rem')((GREET + S.name).length + 3)}">${GREET}, ${esc(S.name)}!</h1></div>
+  <div class="wx sk" id="wx" ${WX && WX.hood===S.hood ? '' : 'hidden'}>${WX && WX.hood===S.hood ? wxHTML(WX) : ''}</div>
 </header>
 <main class="body stack g14" style="padding-bottom:120px">
   <button class="msg-row hbub" data-go="chat" data-p='${P({k:'home'})}' aria-label="Chat with ${esc(fname())}">${mascot('mascot')}
     <span class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}
       <span class="chatcta">${ic('chat','s22')}Chat with me</span></span>
-    <img src="a/cloud.svg" alt="" class="hcloud"></button>
+</button>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
   <div class="between" style="padding-top:2px"><h2 class="h2">Picked for you</h2><button class="link" data-go="results">See all</button></div>
   <div class="cap pickby" id="pickby">${ready?`${esc(fname())} picked these for ${HOUR>=17?'tonight':'today'} · best first`:`${esc(fname())} is picking the best spots for you…`}</div>
@@ -226,7 +227,29 @@ SCREENS.home = () => {
   ${friendCard()}
 </main>
 ${dock('home')}`; };
-SCREENS.home.after = () => { ensureRank(); };
+SCREENS.home.after = () => { ensureRank(); ensureWeather(); };
+
+/* ---- live temperature (Open-Meteo: free, no key). Hidden if it can't load. ---- */
+const WX_AT = {chelsea:[40.7465,-74.0014], columbus:[40.7681,-73.9819]};
+let WX = null;
+const wxKind = (code, day) => code <= 1 ? (day ? ['sun','Clear'] : ['moon','Clear']) : code <= 3 ? ['cloud','Cloudy'] : code <= 48 ? ['cloud','Foggy']
+  : code <= 67 || (code >= 80 && code <= 82) ? ['cloud','Rain'] : code <= 77 || code === 85 || code === 86 ? ['cloud','Snow'] : ['cloud','Storms'];
+const wxHTML = w => { const [i, t] = wxKind(w.code, w.day); return `${ic(i,'s28')}<span><b>${Math.round(w.temp)}°F</b><span>${t}</span></span>`; };
+async function ensureWeather(){
+  const h = S.hood; if(WX && WX.hood === h && Date.now() - WX.at < 15*60e3) return;
+  try{
+    const c = JSON.parse(sessionStorage.getItem('wx-'+h) || 'null');
+    if(c && Date.now() - c.at < 15*60e3){ WX = c; return paintWx(); }
+  }catch(e){}
+  try{
+    const [la, lo] = WX_AT[h] || WX_AT.columbus, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit&timezone=America%2FNew_York`, {signal:ctl.signal});
+    clearTimeout(t); const j = await r.json(), cur = j.current;
+    if(cur && typeof cur.temperature_2m === 'number'){ WX = {hood:h, temp:cur.temperature_2m, code:cur.weather_code, day:!!cur.is_day, at:Date.now()};
+      try{ sessionStorage.setItem('wx-'+h, JSON.stringify(WX)); }catch(e){} paintWx(); }
+  }catch(e){}
+}
+function paintWx(){ const el = document.getElementById('wx'); if(!el || !WX || WX.hood !== S.hood) return; el.innerHTML = wxHTML(WX); el.hidden = false; }
 ACTS.hood = () => { const ks = Object.keys(window.HOODS); S.hood = ks[(ks.indexOf(S.hood)+1)%ks.length]; S.mapPos = null; save(); toast('Showing '+HOODNAME()); render(''); };
 const locBanner = (t) => `<div class="locb sk">${ic('pin','s34')}<div style="flex:1"><b>Location is off</b><div>${t}</div></div><button class="chip sk sm2" data-act="loc">Turn on</button></div>`;
 ACTS.loc = () => { S.location = !S.location; save(); toast(S.location?'Location on':'Location off'); render(''); };
