@@ -28,7 +28,7 @@ Open **`https://YOUR-SITE/?demo`**. Hopper asks for a name during onboarding (`&
 
 **Start:** a splash screen, then sign-in. Apple, Google and email are mock buttons (they show a "not connected" note); tap **Continue as guest** to go on.
 
-**Flow 1: Onboarding (audience picks).** Hopper first asks what to call you (type a name like "I'm Maya" or tap Skip for now; Skip uses `&name=` from the link, or "friend"). Then he asks why you visit, must-haves, noise and vibe; pick **Columbus Circle** on the forest map. Tapping a chip only selects it (tap again to unselect); you can pick several, including more than one noise level or vibe, then tap **send**, which turns green once something is picked. Yes/no steps take one answer. Your café friend is revealed, then a first pick that's open right now.
+**Flow 1: Onboarding (audience picks).** Hopper first asks what to call you (type a name like "I'm Maya" or tap Skip for now; Skip uses `&name=` from the link, or "friend"). Then he asks why you visit, must-haves, noise and vibe; pick any area (Columbus Circle, Upper West Side, Hell's Kitchen or Somewhere else; they all lead to the same cafés). Tapping a chip only selects it (tap again to unselect); you can pick several, including more than one noise level or vibe, then tap **send**, which turns green once something is picked. Yes/no steps take one answer. Your café friend is revealed, then a first pick that's open right now.
 
 **Hopper listens when you type.** Taps stay instant and scripted. If you *type* an answer instead, Hopper's AI reacts to what was actually said (one short line), turns it into the right options, and saves it under "In your words" in the notebook. The café friend is decided from **all** the answers, with typed words counting most, and the reveal says why ("You said…"). If the AI takes longer than about 5 seconds or is down, Hopper uses his scripted line and keyword matching, so the demo never stalls. Hopper has his own limit (`HOPPER_LIMIT_PER_HOUR`, default 200), separate from Spot's.
 
@@ -112,7 +112,7 @@ All cafés live in `public/cafes.csv`. Open it in Google Sheets or Excel (File �
 
 Write `unknown` when you don't know. The app shows a "?" and Spot says it isn't sure, so it never guesses.
 
-The current 27 cafés (12 in Chelsea, 15 around Columbus Circle) come from public guides and listings checked on Dec 9, 2026; the Columbus Circle evening spots were rechecked Dec 16, 2026. None are major chains. A few are small local NYC brands with more than one shop (marked in `local_multi_location`). **Hours and policies change, so visit or check before relying on them**, and update `last_checked`.
+The current cafés (around Columbus Circle, Lincoln Square and Hell's Kitchen) come from public guides and listings checked on Dec 9, 2026; the evening spots were rechecked Dec 16, 2026. The app doesn't show café counts or a neighborhood switcher, so it reads as part of a bigger city-wide list. None are major chains. A few are small local NYC brands with more than one shop (marked in `local_multi_location`). **Hours and policies change, so visit or check before relying on them**, and update `last_checked`.
 
 ## Adding photos
 

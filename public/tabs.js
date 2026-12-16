@@ -42,7 +42,6 @@ ACTS.share = () => toast('Card copied, ready to share');
 
 SCREENS.settings = () => `${sbar()}<header class="hdr">${backBtn()}<h1 class="h2" style="flex:1;text-align:center;margin-right:44px">Settings</h1></header>
   <main class="body stack g12">
-    <button class="setrow sk" data-act="hood">${ic('map','s40')}<span><b>Neighborhood</b><span class="cap">${esc(window.HOODS[S.hood].name)} (tap to switch)</span></span>${gl('arrow')}</button>
     <button class="setrow sk" data-act="loc">${ic('pin','s40')}<span><b>Location</b><span class="cap">${S.location?'On while using the app':'Off: walk times are hidden'}</span></span><i class="tg ${S.location?'on':''}"></i></button>
     <button class="setrow sk" data-go="ob1" data-p='${P({fresh:1})}'>${ic('fern','s40')}<span><b>Replay onboarding</b><span class="cap">Walk into the forest again</span></span>${gl('arrow')}</button>
     <button class="setrow sk" data-go="ob10">${ic('book','s40')}<span><b>Preferences</b><span class="cap">Your friend's notes on you</span></span>${gl('arrow')}</button>
@@ -59,7 +58,7 @@ SCREENS.map = (p) => {
   const ids = hoodCafes(S.hood).map(c=>c.id);
   const show = id => picks ? picks.includes(id) : f==='Quiet' ? C[id].quiet : f==='Outlets' ? !!C[id].good.outlet : f==='Patio' ? C[id].outdoor : true;
   const count = ids.filter(show).length;
-  const cnt = picks ? '' : f ? `${count} ${f==='Quiet'?'quiet spots':f==='Outlets'?'with outlets':'with a patio'}` : `${count} cafés in ${H.name}`;
+  const cnt = picks ? '' : f ? (count ? (f==='Quiet'?'Quiet spots':f==='Outlets'?'Spots with outlets':'Spots with a patio') : 'Nothing matches here') : `Cafés around ${H.name}`;
   const lx = (a,st) => H.proj.X(a), ly = (a,st) => H.proj.Y(st);
   return `<div class="mapv" id="mapv"><div class="mapc" id="mapc">
       <svg class="streets" width="1000" height="1500" aria-hidden="true"><defs><pattern id="blk" width="62" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect x="4" y="5" width="52" height="22" rx="7" fill="#FFF8EB" stroke="#EEDDBF" stroke-width="1.5"/></pattern>
@@ -78,7 +77,7 @@ SCREENS.map = (p) => {
   ${sbar()}
   <div class="mtop">
     <div class="msearch sk">${mascot('cb-m')}<button class="mst" data-go="search">Search this area...</button>${ic('mic','s36')}<button class="send sk" data-go="search" aria-label="Search">${gl('send')}</button></div>
-    <div class="chips row" style="padding-top:12px"><button class="chip sk" data-act="hood">${ic('map','s22')}${esc(H.name)} ▾</button>${['Quiet','Outlets','Patio'].map(x=>`<button class="chip sk ${f===x&&!picks?'on':''}" data-act="mapf" data-f="${x}">${x}</button>`).join('')}${['work','meet','taste'].map(m=>`<button class="chip sk" data-go="mode" data-p='${P({m})}'>${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>
+    <div class="chips row" style="padding-top:12px"><span class="chip sk">${ic('map','s22')}${esc(H.name)}</span>${['Quiet','Outlets','Patio'].map(x=>`<button class="chip sk ${f===x&&!picks?'on':''}" data-act="mapf" data-f="${x}">${x}</button>`).join('')}${['work','meet','taste'].map(m=>`<button class="chip sk" data-go="mode" data-p='${P({m})}'>${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>
     ${picks?`<div class="picks sk">${mascot('')}<div style="flex:1"><div class="eyebrow" style="font-size:var(--t-caption)">Spot's picks</div><b>${picks?picks.map(i=>esc(C[i].short)).join(' · '):''}</b></div><button class="link" data-go="map" data-replace>Clear</button></div>`
       : S.location ? `<div style="text-align:center"><span class="mcount sk">${cnt}</span></div>` : `<div class="locb sk" style="margin-top:4px">${ic('pin','s34')}<div style="flex:1"><b>Location is off</b><div>Showing ${esc(H.name)} from your preferences. Walk times are hidden.</div></div><button class="chip sk sm2" data-act="loc">Turn on</button></div>`}
   </div>

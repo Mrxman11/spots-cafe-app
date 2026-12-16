@@ -21,20 +21,6 @@ P = dict(cocoa="#543728", caramel="#8C5E3C", mocha="#A67C52", butter="#FFF8EB", 
 
 # ---- each café's look: facade, awning, signature item, extras ----
 LOOKS = {
-  # Chelsea
-  "variety":      dict(facade="brick", awn=("caramel","butter"), style="stripe", item="latte", cup="mint", extras=["planters"]),
-  "cpny-chelsea": dict(facade="oat", awn=("teal",None), style="solid", item="flight", extras=["plants_in","planters"]),
-  "sevengrams":   dict(facade="latte", awn=("slate",None), style="solid", item="espresso", extras=["table"]),
-  "cafeflor":     dict(facade="sage", awn=("pine","butter"), style="stripe", item="salad", extras=["plants_in","lights","planters"]),
-  "telegraphe":   dict(facade="biscuit", awn=("cocoa","honey"), style="stripe", item="soup", extras=["books","table"]),
-  "grumpy":       dict(facade="brick", awn=("honey","cocoa"), style="stripe", item="latte", cup="cream", extras=["planters","table"]),
-  "terremoto":    dict(facade="oat", awn=("red",None), style="solid", item="machine", extras=["table"]),
-  "urbana":       dict(facade="honeyl", awn=("jam","cream"), style="stripe", item="muffin", extras=["art","table"]),
-  "stkilda":      dict(facade="latte", awn=("teal","cream"), style="stripe", item="pourover", extras=["planters"]),
-  "citizens":     dict(facade="mintl", awn=("mint","cream"), style="stripe", item="avotoast", extras=["flowers","table"]),
-  "beanbean":     dict(facade="biscuit", awn=("matcha","cream"), style="stripe", item="bagel", extras=["planters"]),
-  "velvette":     dict(facade="jaml", awn=("jam",None), style="solid", item="croissant", extras=["lights"]),
-  # Columbus Circle / Lincoln Square
   "breads":       dict(facade="oat", awn=("velvet","cream"), style="stripe", item="babka", extras=["table","heater","lights"]),
   "rex":          dict(facade="latte", awn=("cocoa",None), style="solid", item="eggsandwich", extras=["planters"]),
   "cpny-hk":      dict(facade="cream", awn=("pine",None), style="solid", item="flight", green=True, extras=["plants_in","table"]),

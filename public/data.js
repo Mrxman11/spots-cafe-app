@@ -2,8 +2,6 @@
 // Facts come from public guides (see the source columns) and can go out of date.
 
 window.HOODS = {
-  chelsea:  {name:'Chelsea', label:'CHELSEA', origin:[7,23], friend:'social',
-             labels:[['W 23RD ST',7,23],['7TH AVE',7,16.2,1],['8TH AVE',8,16.2,1],['HIGH LINE',10.4,22,1],['CHELSEA MARKET',9.4,15.6]]},
   columbus: {name:'Columbus Circle', label:'COLUMBUS CIRCLE', origin:[8,59], friend:'sweet',
              labels:[['COLUMBUS CIRCLE',7.9,59.6],['CENTRAL PARK',6.6,63],['LINCOLN CENTER',9.6,63.4],['9TH AVE',9,54.2,1],['BROADWAY',8.8,67]]},
 };

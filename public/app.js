@@ -14,7 +14,7 @@ const TIME = now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).r
 
 /* ================= state ================= */
 let S = {
-  saved:{}, hood:'chelsea',
+  saved:{}, hood:'columbus',
   filters:{noise:'',must:['Wifi','Outlets'],when:[],walk:'10 min'},
   query:'', location:true, visited:[], name:'friend', companion:'spot',
   review:{}, prefs:null, onboarded:false
@@ -23,6 +23,7 @@ let S = {
 const QS = new URLSearchParams(location.search);
 if(QS.has('demo')){ try{ localStorage.removeItem('cafe-proto'); }catch(e){} Object.assign(S, {demo:true, hood:'columbus', name:(QS.get('name')||'friend').slice(0,14)}); }
 else try{ const s = JSON.parse(localStorage.getItem('cafe-proto')||'null'); if(s) S = Object.assign(S, s); }catch(e){}
+if(!window.HOODS[S.hood]) S.hood = Object.keys(window.HOODS)[0];   // older saved data may point at an area that's gone
 const save = () => { try{ localStorage.setItem('cafe-proto', JSON.stringify(S)); }catch(e){} };
 window.S = S;
 
@@ -212,12 +213,12 @@ SCREENS.home = () => {
   const ready = RANKING && RANKING.key === rankKey() ? RANKING : (S.ranking && S.ranking.key === rankKey() && S.ranking.picks.every(x=>C[x.id]) ? (RANKING = S.ranking) : null);
   return `${sbar()}
 <header class="hdr hhdr">
-  <div class="t"><button class="eyebrow hoodbtn one" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1 one" style="--gsz:${(n => n <= 19 ? '1.625rem' : n <= 23 ? '1.375rem' : '1.2rem')((GREET + S.name).length + 3)}">${GREET}, ${esc(S.name)}!</h1></div>
+  <div class="t"><div class="eyebrow hoodbtn one">${DAY} · ${window.HOODS[S.hood].label}</div><h1 class="h1 one" style="--gsz:${(n => n <= 19 ? '1.625rem' : n <= 23 ? '1.375rem' : '1.2rem')((GREET + S.name).length + 3)}">${GREET}, ${esc(S.name)}!</h1></div>
   <div class="wx sk" id="wx" ${WX && WX.hood===S.hood ? '' : 'hidden'}>${WX && WX.hood===S.hood ? wxHTML(WX) : ''}</div>
 </header>
 <main class="body stack hbody">
   <button class="msg-row hbub" data-go="chat" data-p='${P({k:'home'})}' aria-label="Chat with ${esc(fname())}">${mascot('mascot')}
-    <span class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}
+    <span class="bubble sk">${S.location?`I've got cozy spots all around ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}
       <span class="chatcta">${ic('chat','s22')}Chat with me</span></span>
 </button>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
@@ -232,7 +233,7 @@ ${dock('home')}`; };
 SCREENS.home.after = () => { ensureRank(); ensureWeather(); };
 
 /* ---- live temperature (Open-Meteo: free, no key). Hidden if it can't load. ---- */
-const WX_AT = {chelsea:[40.7465,-74.0014], columbus:[40.7681,-73.9819]};
+const WX_AT = {columbus:[40.7681,-73.9819]};
 let WX = null;
 const wxKind = (code, day) => code <= 1 ? (day ? ['sun','Clear'] : ['moon','Clear']) : code <= 3 ? ['cloud','Cloudy'] : code <= 48 ? ['cloud','Foggy']
   : code <= 67 || (code >= 80 && code <= 82) ? ['cloud','Rain'] : code <= 77 || code === 85 || code === 86 ? ['cloud','Snow'] : ['cloud','Storms'];
@@ -329,7 +330,7 @@ SCREENS.results = () => {
   <main class="body stack g14">
     ${searchRow(label)}
     ${active.length?`<div class="chips row">${active.map(a=>`<button class="chip sk on" data-act="fremove" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:''}
-    <div class="between"><span class="cap" style="font-size:var(--t-small)">${list.length} café${list.length===1?'':'s'} · closest first</span>
+    <div class="between"><span class="cap" style="font-size:var(--t-small)">Closest first</span>
       <div class="seg2 sk"><button class="on">List</button><button data-go="map">Map</button></div></div>
     ${list.length? list.map((c,i)=>ccard(c,i+1,{go:'preview',line:c.resultLine})).join('') :
       `<div class="card sk stack g10" style="align-items:center;text-align:center;padding:22px">${mascot('')}<b class="h2">Hmm, nothing fits all of that.</b><span class="cap">Try loosening a filter, or tell me what matters most.</span><button class="chip sk" data-act="fclear">Clear filters</button></div>`}

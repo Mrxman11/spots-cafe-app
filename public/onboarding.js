@@ -77,8 +77,8 @@ const STEPS = [
    chips:['Warm & cozy','Bright & airy','Green & leafy','Quirky & arty'],
    say:v=>v.length===1?({'Warm & cozy':'Warm and cozy. Wood tables, dim lamps, a good playlist.','Bright & airy':'Bright and airy. Big windows, lots of light.','Green & leafy':'Green and leafy. Plants everywhere, please.','Quirky & arty':'Quirky and arty. Mismatched chairs and art on the walls.'})[v[0]]:list(v)},
   {scene:'deep',paw:5,key:'hoods',ph:'Or type any area...',cap:'Pick a few, then send',
-   bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.'],q:()=>'Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.',chips:['Chelsea','Columbus Circle','Somewhere else'],
-   say:v=>v.length===2&&v.includes('Chelsea')?'Chelsea mostly, sometimes up by Columbus Circle.':list(v)},
+   bot:()=>['Ooh, I know the kind. Which part of the city do you wander most?'],q:()=>'Which part of the city do you wander most?',chips:['Columbus Circle','Upper West Side',"Hell's Kitchen",'Somewhere else'],
+   say:v=>list(v)},
   {scene:'night',paw:6,key:'loc',ph:'Type your answer...',cap:'Only while the app is open. You can change this anytime.',
    bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],q:()=>"It's getting dark... Want me to follow your footprints so I can find spots near you?",chips:['Sure, follow me!','Maybe later'],single:1,one:1,say:v=>v},
   {scene:'night',paw:6,ph:'Say something...',cap:'',bot:(a)=>[a.loc==='Maybe later'?"No worries, I'll use the clearings you picked. Shh... did you hear that? Something's rustling over there...":"Shh... did you hear that? Something's rustling over there..."],
@@ -178,7 +178,7 @@ const KW = {
   noise:[['Library quiet',/quiet|silent|silence|library|calm|peace|hush|focus/i],['Lively is fine',/loud|lively|busy|music|chaos|energy|buzzing|noise is fine|don.?t mind/i],['Soft buzz',/buzz|bit of noise|some noise|background|hum|medium|in between/i]],
   vibe:[['Warm & cozy',/cozy|cosy|warm|wood|dim|candle|couch|fireplace|snug|homey/i],['Bright & airy',/bright|airy|window|minimal|clean|white|light|open|modern/i],
         ['Green & leafy',/plant|green|garden|leaf|patio|outdoor|nature|tree|flower/i],['Quirky & arty',/art|quirky|weird|funky|vintage|colou?r|eclectic|indie|record|books?\b/i]],
-  hoods:[['Chelsea',/chelsea|high line|meatpacking|flatiron/i],['Columbus Circle',/columbus|lincoln|upper west|uws|central park|hell.?s kitchen|midtown west|57th|59th/i]],
+  hoods:[['Columbus Circle',/columbus|central park|midtown|57th|58th|59th|60th/i],['Upper West Side',/upper west|uws|lincoln/i],["Hell's Kitchen",/hell.?s kitchen|clinton|9th ave/i]],
   loc:[['Maybe later',/\bno\b|nah|later|don.?t|not now|nope|rather not|private/i],['Sure, follow me!',/yes|sure|ok|okay|yeah|yep|go|fine|follow/i]],
 };
 const DEFAULTS = {noise:'Soft buzz', vibe:'Warm & cozy', loc:'Sure, follow me!'};
@@ -239,7 +239,7 @@ function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
   const noises = arr(a.noise).length ? arr(a.noise) : arr(p.noises).length ? arr(p.noises) : arr(p.noise).length ? arr(p.noise) : ['Soft buzz'];
   const vibes = arr(a.vibe).length ? arr(a.vibe) : arr(p.vibes).length ? arr(p.vibes) : arr(p.vibe).length ? arr(p.vibe) : ['Warm & cozy'];
   return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:noises[0], noises,
-    vibe:vibes[0], vibes, hoods:a.hoods?.length?a.hoods:p.hoods||[S.demo?'Columbus Circle':'Chelsea'], loc:S.location?'While using the app':'Off',
+    vibe:vibes[0], vibes, hoods:a.hoods?.length?a.hoods:p.hoods||['Columbus Circle'], loc:S.location?'While using the app':'Off',
     words: ob ? myWords() : p.words || []}; }
 // Short versions of what they typed (not the greeting or the location answer), for the notebook and Spot's chat.
 function myWords(){ return ['why','must','noise','vibe','hoods'].filter(k => ob.notes[k]).map(k => ob.words[k] || (ob.notes[k].length > 40 ? ob.notes[k].slice(0,38)+'…' : ob.notes[k])).slice(0,4); }
@@ -281,7 +281,7 @@ SCREENS.ob9 = () => {
 phone.addEventListener('input', e => { if(e.target.id==='fname'){ S.friendName = e.target.value.trim() || FRIENDS[pickFriend()].name; const b=document.querySelector('#hibtn .lb'); if(b) b.textContent = `Hi, ${S.friendName}!`; } });
 ACTS.surprise = () => { const n = NAMES.filter(x=>x!==S.friendName); S.friendName = n[Math.floor(Math.random()*n.length)]; NAV.render(''); };
 ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); S.hopper = friendLines(k); setHood(S.prefs.hoods); save(); NAV.go('ob10'); };
-function setHood(hs){ if(S.demo) S.hood = hs.length===1 && hs[0]==='Chelsea' ? 'chelsea' : 'columbus'; else if(hs.includes('Columbus Circle') && !hs.includes('Chelsea')) S.hood='columbus'; else S.hood='chelsea'; }
+function setHood(){ S.hood = 'columbus'; }
 
 SCREENS.ob10 = () => {
   const p = S.prefs || prefs(), nm = S.friendName || 'Spot';
