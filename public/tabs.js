@@ -12,7 +12,7 @@ function idPage(){
   const k = S.companion || 'spot', no = 'CP' + String(hashN(S.name + S.issued) % 9000000 + 1000000);
   const iss = window.STAMPS.dateLabel(S.issued), d = new Date(S.issued), yymmdd = String(d.getFullYear()).slice(2) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
   return `<section class="pp-id sk">
-    <div class="pp-top"><span>CAFÉ PASSPORT</span><span>NEW YORK CITY</span></div>
+    <div class="pp-top"><span class="pp-brand"><img src="brand/mark.svg" alt="">SPOTS · CAFÉ PASSPORT</span><span>NEW YORK CITY</span></div>
     <div class="pp-main"><div class="pp-photo"><img src="a/mascot-${k}.svg" alt=""></div>
       <dl class="pp-fields"><div><dt>Name</dt><dd>${esc(S.name)}</dd></div><div><dt>Café type</dt><dd>${esc(S.personality || 'Locked-in Regular')}</dd></div>
         <div><dt>Home turf</dt><dd>${esc(window.HOODS[S.hood].name)}</dd></div><div class="two"><div><dt>Issued</dt><dd>${iss}</dd></div><div><dt>No.</dt><dd>${no}</dd></div></div></dl></div>
@@ -80,7 +80,7 @@ SCREENS.settings = () => `${sbar()}<header class="hdr">${backBtn()}<h1 class="h2
     <button class="setrow sk" data-go="ob1" data-p='${P({fresh:1})}'>${ic('fern','s40')}<span><b>Replay onboarding</b><span class="cap">Walk into the forest again</span></span>${gl('arrow')}</button>
     <button class="setrow sk" data-go="ob10">${ic('book','s40')}<span><b>Preferences</b><span class="cap">Your friend's notes on you</span></span>${gl('arrow')}</button>
     <button class="setrow sk" data-act="reset">${ic('cloud','s40')}<span><b>Reset prototype</b><span class="cap">Clear saved spots, stamps and answers</span></span>${gl('arrow')}</button>
-    <p class="cap" style="text-align:center;margin-top:10px">Café info comes from public guides and may be out of date.</p>
+    <div class="set-brand"><img src="brand/logo.svg" alt="Spots"><span class="cap">Prototype · Café info comes from public guides and may be out of date.</span></div>
   </main>${dock('me')}`;
 ACTS.reset = () => { try{ localStorage.removeItem('cafe-proto'); }catch(e){} location.hash=''; location.reload(); };
 

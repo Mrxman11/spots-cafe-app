@@ -523,3 +523,16 @@
 .mr-tag,.mr-ver{border-radius:11px;padding:3px 9px;font:600 var(--t-caption)/1.2 var(--fd);background:var(--oat)}
 .mr-ver{display:inline-flex;align-items:center;gap:4px;background:var(--matcha-l)}.mr-ver .ic{width:14px;height:14px}
 .mr-note{margin:0;font:700 var(--t-small)/1.4 var(--nu)}
+/* ---- logo placements ---- */
+.sp-logo{margin:0;animation:popin .6s cubic-bezier(.3,1.5,.6,1) both}
+.sp-logo img{width:176px;display:block}
+.sp-tag{margin-top:6px}
+.sp-peek{position:absolute;bottom:34px;width:86px;animation:popin .6s .45s cubic-bezier(.3,1.5,.6,1) both}
+.sp-peek.sp-hop2{left:26px;width:70px;transform:rotate(-8deg)}
+.sp-peek.sp-spot2{right:22px}
+.li-logo{height:40px;align-self:center;margin:-4px 0 2px}
+.pp-brand{display:inline-flex;align-items:center;gap:5px}
+.pp-brand img{width:14px;height:14px}
+.set-brand{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:18px;text-align:center}
+.set-brand img{height:34px;opacity:.9}
+.proto img{vertical-align:-3px;margin-right:6px}

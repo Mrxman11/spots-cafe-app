@@ -26,15 +26,16 @@ const PW = {words:'In your words',why:'Why you visit',must:'Must-haves',noise:'N
 
 /* ---- splash + sign in (sign-in is a mock; "Continue as guest" goes on to Hopper) ---- */
 SCREENS.splash = () => `<div class="splash">${sbar()}
-  <div class="splash-in"><div class="sp-mascots"><img class="sp-hop" src="a/mascot-hopper.svg" alt=""><img class="sp-spot" src="a/mascot-spot.svg" alt=""></div>
-    <h1 class="sp-name">Spot's Café</h1><p class="sp-tag">Your cozy café buddy for NYC</p>
+  <div class="splash-in"><h1 class="sp-logo"><img src="brand/logo-stacked.svg" alt="Spots"></h1><p class="sp-tag">Your cozy café buddy for NYC</p>
     <div class="sp-paws" aria-hidden="true">${[0,1,2].map(i=>`<img src="a/paw-done.svg" alt="" style="animation-delay:${i*.25}s">`).join('')}</div></div>
+  <img class="sp-peek sp-hop2" src="a/mascot-hopper.svg" alt=""><img class="sp-peek sp-spot2" src="a/mascot-spot.svg" alt="">
   <button class="sp-tap" data-act="splashgo" aria-label="Continue"></button></div>`;
 SCREENS.splash.after = () => { clearTimeout(window.__splashT); window.__splashT = setTimeout(() => { if(NAV.cur.name==='splash') NAV.go('login', {}, {replace:1}); }, 2200); };
 ACTS.splashgo = () => { clearTimeout(window.__splashT); NAV.go('login', {}, {replace:1}); };
 SCREENS.login = () => `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
   <div class="li-top"><img class="li-hop" src="a/mascot-hopper.svg" alt=""><img class="li-spot" src="a/mascot-spot.svg" alt=""></div>
   <section class="li-sheet sk">
+    <img class="li-logo" src="brand/logo.svg" alt="Spots">
     <h1 class="h1 li-title">Find your café, your way</h1>
     <p class="li-sub">Save spots, earn passport stamps and get picks that fit how you work.</p>
     <div class="li-btns">

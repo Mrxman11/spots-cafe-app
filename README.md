@@ -1,5 +1,7 @@
 # Spot's Café
 
+<img src="public/brand/logo.svg" alt="Spots" height="56">
+
 A working, coded prototype of an AI-first café finder for NYC remote workers, built from the Figma design. It runs as a mobile web app: on a phone it opens full-screen, and on a computer it shows inside a phone frame.
 
 Spot, the café buddy, uses **Google Gemini** to answer anything you type. The scripted chats from the Figma flows are still there as tap-through suggestions, and they take over automatically if the AI isn't available.
@@ -19,6 +21,10 @@ public/          the app (plain HTML, CSS and JavaScript; no build step)
   f/             fonts (Fredoka and Nunito, SIL Open Font License)
 api/spot.js      Vercel serverless function that talks to Gemini (keeps the API key secret)
 ```
+
+## Logo
+
+`public/brand/` holds the Spots logo: `mark.svg` (pin + cup, also the browser icon), `logo.svg` (mark + wordmark), `logo-stacked.svg`, `wordmark.svg`, app icons (`icon-180.png`, `icon-512.png`) and the link preview (`og-image.png`). The wordmark is Fredoka Bold turned into shapes, so it looks right anywhere. To change colors or shapes, edit `tools/make_logo.py` and run `python3 tools/make_logo.py` (needs `pip install fonttools brotli cairosvg`).
 
 ## Live demo: "Tonight near Columbus Circle"
 

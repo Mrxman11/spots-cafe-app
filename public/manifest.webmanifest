@@ -1,0 +1,14 @@
+{
+  "name": "Spots",
+  "short_name": "Spots",
+  "description": "Your cozy café buddy for NYC",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F7EBD5",
+  "theme_color": "#F7EBD5",
+  "icons": [
+    {"src": "brand/icon-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "brand/mark.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
