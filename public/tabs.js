@@ -136,7 +136,62 @@ window.CHATS = {
     {bot:['Looking for something specific around here? Tell me what you need.'], chips:[['Outdoor seats',"Somewhere with outdoor seating nearby?"],['Quiet & close'],['Good for a group'],['Best espresso']]},
     {bot: () => { const ps = patioPicks(); return ps.length ? [`Found ${ps.length} with outdoor seating: ${ps.map(c=>c.short).join(', ')}.`, 'Want me to pin them on your map?'] : ['I don’t know of outdoor seating here yet.']; },
      chips: () => [['Show me on the map',null,{go:'map',p:{picks:patioPicks().map(c=>c.id)},replace:1}],['Only the closest',null,{go:'map',p:{picks:patioPicks().slice(0,1).map(c=>c.id)},replace:1}]]}]}),
+  tonight: () => ({ctx:['pin','Near Columbus Circle · '+nowLabel()], caption:'Pick one (or type anything)', steps:[
+    {bot:[`${greetNow()}, ${S.name}! You're right by Columbus Circle.`, "What's the plan?"],
+     chips:[['Finish some work','I need to finish some work.'],['Catch up with a friend','Meeting a friend to catch up.'],['Something sweet','Honestly? I want something sweet.']]},
+    {bot: a => TONIGHT.q2[key0(a)].bot, chips: a => TONIGHT.q2[key0(a)].chips},
+    {bot: a => { const r = tonightPick(a); return r.say(C[r.id]); },
+     card: a => { const r = tonightPick(a), c = C[r.id]; return {id:c.id, sub:`${c.cross.replace(/^at /,'')} · ${c.walk} min walk${openBit(c)}`, d:r.why, pill:r.pill}; },
+     chips: a => { const c = C[tonightPick(a).id]; return [
+       ['Take me there',null,{go:'checkin',p:{id:c.id}}],
+       ['Open right now?',null,{act:'say',t:()=>openAnswer(c)}],
+       ['What should I order?',null,{act:'say',t:()=>orderAnswer(c)}],
+       ['Show on map',null,{go:'map',p:{sel:c.id}}],
+       ['Plan something else',null,{act:'restart'}]]; }}]}),
 };
+/* ---- "Tonight near Columbus Circle": the live demo script. Every pick is a real café that stays open into the evening. ---- */
+const key0 = a => /work|laptop|outlet|wifi|quiet|study|call/i.test(a[0]||'') ? 'work' : /friend|meet|date|talk|catch/i.test(a[0]||'') ? 'friend' : 'sweet';
+const nowLabel = () => window.NOW().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const greetNow = () => { const h = window.NOW().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+const openBit = c => { const o = window.openState(c); return !o.known ? '' : o.open ? ` · open till ${o.until}` : o.later ? ` · opens ${o.from}` : ' · closed now'; };
+function openAnswer(c){ const o = window.openState(c);
+  if(!o.known) return `I don't have ${c.short}'s hours yet, so check before you go.`;
+  if(o.open) return o.soon ? `Yes, but hurry: ${c.short} closes at ${o.until}.` : `Yes! ${c.short} is open till ${o.until} tonight.`;
+  return o.later ? `Not yet. It opens at ${o.from}.` : `It's closed now (it closes at ${o.until}). Want another pick?`; }
+const ORDER = {
+  rosetta:'Get a slice of focaccia and a bombolone. Their pizza by the slice is good too.',
+  breads:'The chocolate babka is the famous one. In the last hour, the cheesecakes are $5.',
+  angelina:'Bomboloni! The Italian doughnuts come filled, and they make pizza and gelato too.',
+  ladym:'A slice of the signature mille crêpe, 20 paper-thin crêpes, and a tiramisu latte.',
+  masseria:'A bombolone with Nutella or custard, or a pressed panino if you\'re hungry.',
+};
+const orderAnswer = c => ORDER[c.id] || ANSWER.order(c);
+window.TONIGHT = {
+  q2:{
+    work:{bot:['Laptop mode, got it. How\'s your battery?'], chips:[['Fully charged','Fully charged.'],['Running low','Running low. I need an outlet.']]},
+    friend:{bot:['Fun! Where are you two headed after?'], chips:[['A show at Lincoln Center','We have a show at Lincoln Center.'],['A walk in the park','A walk in Central Park after.'],['Nowhere, just talking','Nowhere, we just want to talk.']]},
+    sweet:{bot:['My favorite kind of plan. What are you craving?'], chips:[['Cake'],['Doughnuts'],['Chocolate']]},
+  },
+  picks:{
+    'work|Fully charged':{id:'rosetta', pill:['Fast wifi','wifi'], why:'Fast wifi and lots of seats. Loud, so bring headphones.',
+      say:c=>[`Try ${c.short}, across from Lincoln Center. The wifi is fast and there are plenty of seats, even couches.`, 'Outlets are scarce, but you said you\'re charged, so you\'re set.']},
+    'work|Running low':{id:'breads', pill:['Plugs on the patio','outlet'], why:'Covered patio with heaters and plugs.',
+      say:c=>[`${c.short} it is. Their covered patio has heaters and plugs, right across from Lincoln Center.`, `It closes at 8, so plug in and finish strong.`]},
+    'friend|A show at Lincoln Center':{id:'rosetta', pill:['Faces Lincoln Center','pin'], why:'Window seats look right at Lincoln Center.',
+      say:c=>[`${c.short} is a short walk from the theaters. Grab the window seats facing the plaza.`, 'It gets lively, which is perfect for catching up.']},
+    'friend|A walk in the park':{id:'angelina', pill:['Steps from the park','sun'], why:'On Columbus Circle, steps from the park entrance.',
+      say:c=>[`${c.short} is right on Columbus Circle, steps from the park entrance.`, "It's one of the few dessert spots around here with seats at night. Grab bomboloni for the walk!"]},
+    'friend|Nowhere, just talking':{id:'ladym', pill:['Cozy seats','heart'], why:'Velvet chairs and cake. Made for long talks.',
+      say:c=>[`${c.short}, at Columbus Circle. Blue velvet chairs, a marble counter and cake.`, "It's open till 9, so take your time."]},
+    'sweet|Cake':{id:'ladym', pill:['Mille crêpes','sparkle'], why:'Famous 20-layer mille crêpe cake.',
+      say:c=>[`${c.short}, a minute away. Their mille crêpe cake has 20 paper-thin layers.`, 'If it\'s packed, Angelina Bakery is right on the circle too.']},
+    'sweet|Doughnuts':{id:'angelina', pill:['Bomboloni','heart'], why:'Filled Italian doughnuts, open late.',
+      say:c=>[`Bomboloni at ${c.short}! Filled Italian doughnuts, right on Columbus Circle.`, 'Masseria Caffè on 9th Ave makes great ones too, until 8.']},
+    'sweet|Chocolate':{id:'breads', pill:['Chocolate babka','star'], why:'The chocolate babka everyone talks about.',
+      say:c=>[`${c.short}'s chocolate babka. It's the one people line up for.`, 'Secret: in the last hour before 8, their cheesecakes are $5.']},
+  },
+};
+function tonightPick(a){ const k = key0(a); return TONIGHT.picks[`${k}|${a[1]}`] || TONIGHT.picks[Object.keys(TONIGHT.picks).find(x=>x.startsWith(k+'|'))]; }
 function pickHome(a){ const why = a[1]||'', far = a[2]||'', extra = a[3]||'';
   const max = /Under 5/.test(far) ? 5 : /15/.test(far) ? 15 : 99;
   const k = /Working/.test(why) ? 'work' : 'taste';
@@ -145,7 +200,8 @@ function beansPick(){ return Object.values(C).find(c => /bean|SEY|roast|blend/i.
 function patioPicks(){ return window.ranked(S.hood,'meet').filter(c => c.outdoor); }
 const stepOf = (st) => st && {...st, bot: typeof st.bot==='function' ? st.bot(chat.ans) : st.bot, chips: typeof st.chips==='function' ? st.chips(chat.ans) : st.chips, card: typeof st.card==='function' ? st.card(chat.ans) : st.card};
 SCREENS.chat = (p) => {
-  const k = window.CHATS[p.k] ? p.k : 'home';
+  let k = window.CHATS[p.k] ? p.k : 'home';
+  if(k==='home' && S.demo) k = 'tonight';
   if(!chat || chat.k !== k || chat.fresh !== p) chat = {k, fresh:p, step:0, log:[], ans:[], busy:false, sc: window.CHATS[k](p)};
   const sc = chat.sc;
   return `<div class="chatbg ${sc.night?'night':''}"></div>${sbar(false)}
@@ -192,7 +248,7 @@ async function aiSay(){
   let j = null, status = 0;
   try{
     const r = await fetch('api/spot', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({
-      history, cafes: cafePayload(), name: S.name, prefs: S.prefs || {}, location: S.location, context: sc().ctx[1] + ' · user is in ' + window.HOODS[S.hood].name, time: new Date().toLocaleString('en-US',{weekday:'long',hour:'numeric',minute:'2-digit'})})});
+      history, cafes: cafePayload(), name: S.name, prefs: S.prefs || {}, location: S.location, context: sc().ctx[1] + ' · user is in ' + window.HOODS[S.hood].name, time: window.NOW().toLocaleString('en-US',{weekday:'long',hour:'numeric',minute:'2-digit'})})});
     status = r.status; if(r.ok) j = await r.json(); else { try{ console.warn('Spot AI error', status, await r.json()); }catch(e){} }
   }catch(e){ console.warn('Spot AI unreachable', e); }
   if(!document.getElementById('clog')) return;
@@ -222,6 +278,7 @@ async function userSay(text, chipIdx, aiChip){
     if(a.back) return NAV.back();
     if(a.act==='save'){ S.saved[a.id]=true; save(); toast('Saved for Saturday'); return; }
     if(a.act==='toast'){ toast(a.t); return; }
+    if(a.act==='restart'){ chat.log.push({u:1,t:ch[0]}); chat.step = 0; chat.ans = []; chat.busy = true; redraw(); setTimeout(()=>{ chat.log.push({t:'Sure! Let\'s start over.'}); botSay(stepOf(sc().steps[0])); }, 600); return; }
     if(a.act==='say'){ chat.log.push({u:1,t:ch[0]}); chat.busy=true; redraw(); setTimeout(()=>{ chat.log.push({t: typeof a.t==='function' ? a.t() : a.t}); chat.busy=false; redraw(); }, 700); return; }
   }
   // Typed messages (and anything after the script ends) go to the real AI when it's available.

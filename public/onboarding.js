@@ -15,9 +15,12 @@ const VIBEWORDS = {'Warm & cozy':/cozy|couch|soup|snug|tiny|family|booth/i,'Brig
 function firstPick(p){
   const h = S.hood, re = VIBEWORDS[p.vibe] || /cozy/;
   const score = c => (re.test(c.seats+' '+c.desc+' '+c.knownFor) ? 4 : 0) + (p.must.includes('Wifi') && c.good.wifi ? 1 : 0) + (p.must.includes('Outlets') && c.good.outlet ? 1 : 0) + (p.must.includes('Restroom') && c.good.restroom ? 1 : 0)
-    + (p.noise==='Library quiet' && c.noise==='quiet' ? 2 : p.noise==='Soft buzz' && c.noise==='soft buzz' ? 2 : p.noise==='Lively is fine' && c.noise==='lively' ? 2 : 0) + (/Work|calls/.test(p.why.join(' ')) ? window.SCORE.work(c)/4 : 0);
+    + (p.noise==='Library quiet' && c.noise==='quiet' ? 2 : p.noise==='Soft buzz' && c.noise==='soft buzz' ? 2 : p.noise==='Lively is fine' && c.noise==='lively' ? 2 : 0) + (/Work|calls/.test(p.why.join(' ')) ? window.SCORE.work(c)/4 : 0)
+    + (S.demo ? openBoost(c) : 0) + (S.demo && /Snacks/.test(p.must.join(' ')) && c.food ? 1 : 0);
   return hoodCafes(h).sort((a,b) => score(b)-score(a) || a.walk-b.walk)[0];
 }
+// In the live demo, Hopper only suggests cafés that are open right now (they're shown on stage, often in the evening).
+const openBoost = c => { const o = window.openState(c); return o.known ? (o.open ? 6 : -6) : -3; };
 const PW = {why:'Why you visit',must:'Must-haves',noise:'Noise',vibe:'Vibe',hoods:'Your clearings',loc:'Location'};
 
 /* ---- the conversation with Hopper ---- */
@@ -121,7 +124,7 @@ phone.addEventListener('submit', e => { const f = e.target.closest('[data-ob]');
 /* ---- picking the friend ---- */
 function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
   return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:a.noise||p.noise||'Soft buzz',
-    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||['Chelsea'], loc:S.location?'While using the app':'Off'}; }
+    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||[S.demo?'Columbus Circle':'Chelsea'], loc:S.location?'While using the app':'Off'}; }
 function pickFriend(){ const p = prefs(), w = p.why.join(' ');
   if(/Work|calls/.test(w)) return 'spot'; if(/Read/.test(w)) return 'sipper'; if(/Meet/.test(w)) return 'social';
   if(p.must.includes('Snacks')) return 'sweet'; if(/Coffee to go/.test(w)) return 'pastry'; return 'spot'; }
@@ -144,7 +147,7 @@ SCREENS.ob9 = () => {
 phone.addEventListener('input', e => { if(e.target.id==='fname'){ S.friendName = e.target.value.trim() || FRIENDS[pickFriend()].name; const b=document.querySelector('#hibtn .lb'); if(b) b.textContent = `Hi, ${S.friendName}!`; } });
 ACTS.surprise = () => { const n = NAMES.filter(x=>x!==S.friendName); S.friendName = n[Math.floor(Math.random()*n.length)]; NAV.render(''); };
 ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); setHood(S.prefs.hoods); save(); NAV.go('ob10'); };
-function setHood(hs){ if(hs.includes('Columbus Circle') && !hs.includes('Chelsea')) S.hood='columbus'; else S.hood='chelsea'; }
+function setHood(hs){ if(S.demo) S.hood = hs.length===1 && hs[0]==='Chelsea' ? 'chelsea' : 'columbus'; else if(hs.includes('Columbus Circle') && !hs.includes('Chelsea')) S.hood='columbus'; else S.hood='chelsea'; }
 
 SCREENS.ob10 = () => {
   const p = S.prefs || prefs(), nm = S.friendName || 'Spot';
@@ -184,7 +187,7 @@ SCREENS.ob11 = () => {
     <img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:70px;height:72px;margin:-8px 0 -6px 4px">
     <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>I sniffed out a spot in ${esc(c.area)} you might love: ${esc(c.desc.replace(/\.$/,''))}!<i class="tri"></i></div>
     <div style="text-align:center;margin-top:6px"><span class="signboard sk" style="font-size:var(--t-body)">${esc(nm.toUpperCase())}’S FIRST PICK</span></div>
-    ${window.UI.ccard(c,0,{go:'cafe'})}
+    ${window.UI.ccard(c,0,{go:'cafe',pill:window.UI_OPEN.openPill(c)})}
     <div style="text-align:center"><span class="mpill sk"><img src="a/d-sparkle.svg" alt="" style="width:14px">Matches: ${esc(m)}</span></div>
   </main>
   <div class="sticky" style="bottom:70px">${btn('Save to My Spots','a/g-heart',`data-act="firstsave" data-id="${c.id}"`)}</div>

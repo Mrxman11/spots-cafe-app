@@ -8,6 +8,9 @@ window.HOODS = {
              labels:[['COLUMBUS CIRCLE',7.9,59.6],['CENTRAL PARK',6.6,63],['LINCOLN CENTER',9.6,63.4],['9TH AVE',9,54.2,1],['BROADWAY',8.8,67]]},
 };
 window.CAFES = {};
+// Optional demo clock: add &time=18:30 to the URL to pin the app's time (hours, greetings, open-now) for a stage demo.
+window.NOW = (() => { const m = /[?&]time=(\d{1,2}):?(\d{2})?/.exec(location.search);
+  return () => { const d = new Date(); if(m) d.setHours(+m[1], +(m[2]||0), 0, 0); return d; }; })();
 
 /* ---------- CSV ---------- */
 function parseCSV(text){
@@ -47,6 +50,7 @@ function build(rows){
       good:{wifi:tri(r.wifi), outlet:tri(r.outlets), moon:r.noise === 'quiet' ? true : r.noise === 'lively' ? false : r.noise === 'soft buzz' ? true : null,
             sun:r.outdoor === 'yes' ? true : r.outdoor === 'no' ? false : null, restroom:tri(r.restroom)},
       status:r.noise && r.noise !== 'unknown' ? cap(r.noise) : '',
+      opens:r.opens ? parseFloat(r.opens) : null, closes:r.closes ? parseFloat(r.closes) : null,
     };
     c.walk = walkMin(c);
     c.pill = /welcome|weekday/.test(c.laptops) && c.good.wifi ? {t:'Laptop friendly', i:'laptop'}
@@ -66,12 +70,17 @@ function placeOnMap(all){
     const list = Object.values(all).filter(c => c.nb === h); if(!list.length) return;
     const avs = list.map(c => c.av).concat(HOODS[h].origin[0]), sts = list.map(c => c.st).concat(HOODS[h].origin[1]);
     const a0 = Math.min(...avs), a1 = Math.max(...avs), s0 = Math.min(...sts), s1 = Math.max(...sts);
-    const X = av => 90 + (a1 - av) / Math.max(1, a1 - a0) * 620, Y = st => 330 + (s1 - st) / Math.max(1, s1 - s0) * 860;
+    const X = av => 90 + (a1 - av) / Math.max(1, a1 - a0) * 620, Y = st => 330 + (s1 - st) / Math.max(1, s1 - s0) * 1000;
     HOODS[h].proj = {X, Y}; HOODS[h].you = {x:X(HOODS[h].origin[0]), y:Y(HOODS[h].origin[1])};
     const placed = [];
     list.sort((a, b) => b.st - a.st).forEach(c => {
-      let x = X(c.av), y = Y(c.st); const w = 26 + c.short.length * 8.6 + (c.status ? 60 : 0);
-      for(let k = 0; k < 12 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 6 && Math.abs(p.y - y) < 54); k++) y += 56;
+      const x0 = X(c.av), y0 = Y(c.st), w = 26 + c.short.length * 8.6 + (c.status ? 60 : 0);
+      // Pins are drawn from x-24 to the right, w wide.
+      const hits = (x, y) => placed.some(p => p.x - 24 < x - 24 + w + 6 && x - 24 < p.x - 24 + p.w + 6 && Math.abs(p.y - y) < 54);
+      // Try the true spot first, then the nearest free spots around it (up/down, then sideways), so pins stay close to where the café really is.
+      const tries = [[0,0]]; for(let r = 1; r <= 6; r++) tries.push([0,56*r],[0,-56*r],[w*0.6*r,0],[-w*0.6*r,0],[w*0.5,56*r],[-w*0.5,56*r],[w*0.5,-56*r],[-w*0.5,-56*r]);
+      const ok = tries.map(([dx,dy]) => [x0+dx, y0+dy]).filter(([x,y]) => x - 24 > 10 && x - 24 + w < 990 && y > 260 && y < 1440);
+      const [x, y] = ok.find(([x,y]) => !hits(x,y)) || [x0, y0];
       placed.push({x, y, w}); c.map = {x: Math.round(x - 24), y: Math.round(y)};
     });
   });
@@ -80,6 +89,15 @@ function placeOnMap(all){
 window.DATA_READY = fetch('cafes.csv', {cache:'no-cache'}).then(r => { if(!r.ok) throw new Error(r.status); return r.text(); })
   .then(t => { Object.assign(window.CAFES, build(parseCSV(t))); })
   .catch(e => { console.error('Could not load cafes.csv', e); window.DATA_ERROR = true; });
+
+/* ---------- open now? (weekday hours from the opens/closes columns, 24h, e.g. 20.5 = 8:30pm) ---------- */
+window.fmtHour = h => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60), ap = hh >= 12 && hh < 24 ? 'pm' : 'am', h12 = ((hh + 11) % 12) + 1;
+  return `${h12}${mm ? ':' + String(mm).padStart(2, '0') : ''}${ap}`; };
+window.openState = (c, d = window.NOW()) => {
+  if(c.closes == null) return {known:false};
+  const t = d.getHours() + d.getMinutes() / 60, op = c.opens ?? 0;
+  return {known:true, open: t >= op && t < c.closes, soon: t < c.closes && c.closes - t <= 1, until:fmtHour(c.closes), from:fmtHour(op), later: t < op};
+};
 
 /* ---------- helpers the screens use ---------- */
 window.hoodCafes = (h) => Object.values(window.CAFES).filter(c => c.nb === h);

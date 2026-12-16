@@ -20,6 +20,29 @@ public/          the app (plain HTML, CSS and JavaScript; no build step)
 api/spot.js      Vercel serverless function that talks to Gemini (keeps the API key secret)
 ```
 
+## Live demo: "Tonight near Columbus Circle"
+
+Open **`https://YOUR-SITE/?demo`** (add `&name=Alex` to greet someone by name). Every load starts fresh: progress is cleared, the neighborhood is Columbus Circle, and Hopper's onboarding opens.
+
+**Pin the clock for the stage:** add `&time=18:30` (any `HH:MM`). Greetings, "open till…" labels and the open-now answers then use that time. Most picks close at 8–9pm, so pin a time before 8 if you present later than that.
+
+**Flow 1: Onboarding (audience picks).** Hopper asks why you visit, must-haves, noise and vibe; pick **Columbus Circle** on the forest map. Your café friend is revealed, then a first pick that's open right now.
+
+**Flow 2: Ask Spot (audience picks).** On Home, tap the chat bar ("Where to tonight?").
+
+| They pick | Then | Spot suggests |
+|---|---|---|
+| Finish some work | Fully charged | Rosetta Bakery (fast wifi, lots of seats; loud) |
+| Finish some work | Running low | Breads Bakery (covered patio with heaters and plugs) |
+| Catch up with a friend | A show at Lincoln Center | Rosetta Bakery (window seats facing Lincoln Center) |
+| Catch up with a friend | A walk in the park | Angelina Bakery (on the circle, seats at night) |
+| Catch up with a friend | Nowhere, just talking | Lady M (velvet chairs, open till 9) |
+| Something sweet | Cake | Lady M (mille crêpe cake) |
+| Something sweet | Doughnuts | Angelina Bakery (bomboloni) |
+| Something sweet | Chocolate | Breads Bakery (chocolate babka; $5 cheesecakes in the last hour) |
+
+After the pick: **Open right now?**, **What should I order?**, **Show on map**, **Take me there** (→ check in → review → stamp earned), or **Plan something else** to run it again with a new volunteer. Taps are always scripted; anything you *type* goes to the live AI (Gemini), which now avoids cafés that are closed.
+
 ## Deploy on Vercel (one time)
 
 1. Go to [vercel.com/new](https://vercel.com/new) and **import** the `spots-cafe-app` repository.
@@ -69,10 +92,11 @@ All cafés live in `public/cafes.csv`. Open it in Google Sheets or Excel (File �
 | `icon` | one of the icon names in `public/a/` (`cup`, `book`, `laptop`, `star`, `heart`, `fern`, `sun`, `paint`, `sparkle`…) |
 | `source_1`, `source_2` | where the info came from (shown on the café's Reviews tab) |
 | `last_checked` | the date you last checked it |
+| `opens`, `closes` | weekday hours in 24h time, for the "open now" labels (`7.5` = 7:30am, `20.5` = 8:30pm). Leave blank if unknown |
 
 Write `unknown` when you don't know. The app shows a "?" and Spot says it isn't sure, so it never guesses.
 
-The current 23 cafés (12 in Chelsea, 11 around Columbus Circle) come from public guides and listings checked on Dec 9, 2026. None are major chains. A few are small local NYC brands with more than one shop (marked in `local_multi_location`). **Hours and policies change, so visit or check before relying on them**, and update `last_checked`.
+The current 27 cafés (12 in Chelsea, 15 around Columbus Circle) come from public guides and listings checked on Dec 9, 2026; the Columbus Circle evening spots were rechecked Dec 16, 2026. None are major chains. A few are small local NYC brands with more than one shop (marked in `local_multi_location`). **Hours and policies change, so visit or check before relying on them**, and update `last_checked`.
 
 ## Adding photos
 

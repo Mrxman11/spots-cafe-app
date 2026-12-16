@@ -23,6 +23,7 @@ Rules:
 - Never ask for or repeat personal details like addresses, phone numbers or live location.
 - The café facts come from public guides and can be out of date. Fields marked "unknown" mean we don't know: say so honestly and suggest checking. If someone asks about a café not in the list, say you don't know it yet.
 - The user's neighborhood and walking times are in the context; prefer cafés in their neighborhood.
+- Use the current time from the context. Don't recommend a café that is closed right now (check its hours); if its hours are unknown, say so and suggest checking. In the evening, favor places open late.
 
 Reply ONLY with JSON in this shape:
 {"messages": ["short message", "optional second short message"], "cafe": "id-from-list-or-empty", "cafeReason": "one line, if cafe is set", "chips": ["2 to 4 short tap-reply suggestions, max 4 words each"]}`;

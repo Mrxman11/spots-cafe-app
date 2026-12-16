@@ -5,7 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const ic = (n, cls='') => `<img class="ic ${cls}" src="a/${n}.svg" alt="">`;
 const gl = (n, cls='') => `<img class="${cls}" src="a/g-${n}.svg" alt="" style="width:20px;height:20px">`;
 const P = o => esc(JSON.stringify(o));
-const now = new Date();
+const now = window.NOW();
 const DAY = now.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase();
 const HOUR = now.getHours();
 const GREET = HOUR < 12 ? 'Good morning' : HOUR < 18 ? 'Good afternoon' : 'Good evening';
@@ -19,7 +19,10 @@ let S = {
   query:'', location:true, visited:[], name:'Sam', companion:'spot',
   review:{}, prefs:null, onboarded:false
 };
-try{ const s = JSON.parse(localStorage.getItem('cafe-proto')||'null'); if(s) S = Object.assign(S, s); }catch(e){}
+// Live demo: open the site with ?demo (optionally &name=Alex). Every page load starts fresh in Columbus Circle with Hopper's onboarding.
+const QS = new URLSearchParams(location.search);
+if(QS.has('demo')){ try{ localStorage.removeItem('cafe-proto'); }catch(e){} Object.assign(S, {demo:true, hood:'columbus', name:(QS.get('name')||'Sam').slice(0,14)}); }
+else try{ const s = JSON.parse(localStorage.getItem('cafe-proto')||'null'); if(s) S = Object.assign(S, s); }catch(e){}
 const save = () => { try{ localStorage.setItem('cafe-proto', JSON.stringify(S)); }catch(e){} };
 window.S = S;
 
@@ -85,7 +88,10 @@ const ACTS = window.ACTS = {
 };
 
 /* ================= HOME ================= */
-SCREENS.home = () => { const hc = window.ranked(S.hood,'work').slice(0,4);
+const openFirst = list => list.map((c,i)=>({c,i,o:window.openState(c)})).sort((a,b)=>((b.o.open?1:0)-(a.o.open?1:0)) || a.i-b.i).map(x=>x.c);
+const openPill = c => { const o = window.openState(c); return o.known && o.open ? ['Open till '+o.until,'clock'] : null; };
+window.UI_OPEN = {openFirst, openPill};
+SCREENS.home = () => { const hc = openFirst(window.ranked(S.hood,'work')).slice(0,4);
   return `${sbar()}
 <header class="hdr" style="padding-bottom:6px">
   <div class="t"><button class="eyebrow hoodbtn" data-act="hood" aria-label="Change neighborhood">${DAY} · ${window.HOODS[S.hood].label} <span>▾</span></button><h1 class="h1">${GREET}, ${esc(S.name)}!</h1></div>
@@ -94,16 +100,16 @@ SCREENS.home = () => { const hc = window.ranked(S.hood,'work').slice(0,4);
 </header>
 <main class="body stack g14" style="padding-bottom:170px">
   <div class="msg-row">${mascot('mascot')}
-    <div class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing today?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}</div>
+    <div class="bubble sk">${S.location?`I know ${hoodCafes(S.hood).length} cafés in ${HOODNAME()}. What are we doing ${HOUR>=17?'tonight':'today'}?`:`Location's off, so I'm showing ${HOODNAME()}. What's the plan?`}</div>
     <img src="a/cloud.svg" alt="" style="position:absolute;right:-10px;bottom:-8px;width:40px;z-index:4"></div>
   ${S.location?'':locBanner('Turn it on for walk times and "near you" picks.')}
   <h2 class="h2" style="margin-top:4px">What's the plan?</h2>
   <div class="between">${[['work','laptop','Work','Laptop friendly'],['meet','people','Meet','Catch up'],['taste','star','Taste','Best coffee']].map(([m,i,t,s])=>
     `<button class="tile sk stitch" data-go="mode" data-p='${P({m})}'>${ic(i,'s54')}<b>${t}</b><span class="cap">${s}</span></button>`).join('')}</div>
   <div class="between" style="padding-top:4px"><h2 class="h2">Good for working nearby</h2><button class="link" data-go="results">See all</button></div>
-  <div class="hscroll">${hc.map((c,i)=>ccard(c,i+1,{w:300})).join('')}</div>
+  <div class="hscroll">${hc.map((c,i)=>ccard(c,i+1,{w:300,pill:openPill(c)})).join('')}</div>
 </main>
-<button class="chatbar sk" data-go="chat" data-p='${P({k:'home'})}'>${mascot('cb-m')}<span>Where to today?</span>${ic('mic','s36')}<span class="send sk">${gl('send')}</span></button>
+<button class="chatbar sk" data-go="chat" data-p='${P({k:'home'})}'>${mascot('cb-m')}<span>${HOUR>=17?'Where to tonight?':'Where to today?'}</span>${ic('mic','s36')}<span class="send sk">${gl('send')}</span></button>
 ${dock('home')}`; };
 ACTS.hood = () => { const ks = Object.keys(window.HOODS); S.hood = ks[(ks.indexOf(S.hood)+1)%ks.length]; S.mapPos = null; save(); toast('Showing '+HOODNAME()); render(''); };
 const locBanner = (t) => `<div class="locb sk">${ic('pin','s34')}<div style="flex:1"><b>Location is off</b><div>${t}</div></div><button class="chip sk sm2" data-act="loc">Turn on</button></div>`;
@@ -307,7 +313,7 @@ SCREENS.review = (p) => {
       ${FACES.map(([f,l])=>`<button class="face ${r.face===f?'on sk push':''}" data-act="rv" data-k="face" data-v="${f}" aria-pressed="${r.face===f}">${ic(f,'s54')}<b>${l}</b>${r.face===f?'<img class="spk" src="a/d-sparkle.svg" alt="">':''}</button>`).join('')}</div>
     <h2 class="h2">Quick tags</h2>
     ${QT.map(([k,l,o])=>`<div class="qrow"><span class="cap">${l}</span><div class="chips">${o.map(v=>`<button class="chip sk ${r[k]===v?'on':''}" data-act="rv" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
-    <div class="qcheck sk stitch"><div class="row" style="align-items:flex-start">${ic('laptop','s34')}<div><div class="eyebrow" style="font-size:var(--t-caption)">Quick check</div><b style="font:600 var(--t-body) var(--fd)">Still laptop-friendly on weekends?</b></div></div>
+    <div class="qcheck sk stitch"><div class="row" style="align-items:flex-start">${ic('laptop','s34')}<div><div class="eyebrow" style="font-size:var(--t-caption)">Quick check</div><b style="font:600 var(--t-body) var(--fd)">${HOUR>=17?'Easy to find a seat tonight?':'Still laptop-friendly on weekends?'}</b></div></div>
       <div class="chips" style="margin:10px 0 0 44px">${['Yes','No','Not sure'].map(v=>`<button class="chip sk ${r.check===v?'on':''}" data-act="rv" data-k="check" data-v="${v}">${v}</button>`).join('')}</div></div>
     <label class="noteb sk"><input placeholder="Anything else? (optional)" value="${esc(r.note)}" data-note="${c.id}" aria-label="Anything else">${ic('mic','s36')}${ic('camera','s36')}</label>
   </main>
