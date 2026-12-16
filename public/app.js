@@ -240,9 +240,14 @@ const TICON = {info:'<svg viewBox="0 0 12 16"><rect width="12" height="16" rx="2
   vibes:'<svg viewBox="0 0 16 16"><path d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8z" fill="currentColor"/></svg>',
   reviews:'<svg viewBox="0 0 16 15"><path d="M3 0h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7l-4 3v-3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z" fill="currentColor"/><rect x="4" y="4" width="8" height="1.6" rx=".8" fill="#FFF8EB"/><rect x="4" y="7" width="5" height="1.6" rx=".8" fill="#FFF8EB"/></svg>'};
 const mapsUrl = c => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.name + ' ' + c.addr + ' New York NY');
+// Header background: real photos fill the space; the illustrated storefronts (photos/<id>.svg) are lifted
+// so the signature item sits above the name card, with the sidewalk color filling in below.
+const heroBg = (c, lift = 96) => !c.photo ? '' : /\.svg$/i.test(c.photo)
+  ? `style="background:url('${esc(c.photo)}') center -${lift}px/100% auto no-repeat, #E5C7AD"`
+  : `style="background:url('${esc(c.photo)}') center/cover"`;
 SCREENS.cafe = (p) => {
   const c = C[p.id] || Object.values(C)[0], tab = p.tab || 'info';
-  return `<div class="hero" ${c.photo?`style="background:url('${esc(c.photo)}') center/cover"`:''}>${sbar()}
+  return `<div class="hero" ${heroBg(c)}>${sbar()}
     <div class="hero-top">${backBtn()}<span style="flex:1"></span>
       <button class="savetog sk ${S.saved[c.id]?'on':''}" data-act="save" data-id="${c.id}"><span>${S.saved[c.id]?'Saved':'Save'}</span><i>${ic(S.saved[c.id]?'g-heart':'heart','s22')}</i></button>
       <button class="ib sk" data-go="map" data-p='${P({sel:c.id})}' aria-label="Show on map">${gl('arrow','up')}</button></div>
@@ -287,9 +292,9 @@ const cap1 = s => s ? s[0].toUpperCase()+s.slice(1) : s;
 const awning = () => `<div class="awning"><div class="valance"></div><div class="scallops">${Array.from({length:8},(_, i)=>`<i class="${i%2?'g':''}"></i>`).join('')}</div></div>`;
 SCREENS.checkin = (p) => {
   const c = C[p.id] || Object.values(C)[0];
-  return `<div class="hero" style="height:330px">${sbar()}<div class="hero-top">${backBtn()}<span style="flex:1"></span><button class="ib sk">${ic('heart','s22')}</button></div>
-    <div class="ph-label" style="top:96px"><b>café photos</b><span>${[0,1,2,3].map(i=>`<i class="${i?'':'on'}"></i>`).join('')}</span></div>
-    <div class="ci-name"><b>${esc(c.name)}</b><span>${esc(c.addr)} · ${c.walk} min walk</span></div></div>
+  return `<div class="hero" ${c.photo ? heroBg(c, 40).replace('style="','style="height:330px;') : 'style="height:330px"'}>${sbar()}<div class="hero-top">${backBtn()}<span style="flex:1"></span><button class="ib sk">${ic('heart','s22')}</button></div>
+    ${c.photo?'':`<div class="ph-label" style="top:96px"><b>café photos</b><span>${[0,1,2,3].map(i=>`<i class="${i?'':'on'}"></i>`).join('')}</span></div>`}
+    <div class="ci-name ${c.photo?'onphoto':''}"><b>${esc(c.name)}</b><span>${esc(c.addr)} · ${c.walk} min walk</span></div></div>
   <div class="dim" data-back style="top:0"></div>
   <section class="sheet sk ci" aria-label="Check in">${awning()}
     <div class="ci-art">${mascot('')}<img class="sp1" src="a/d-sparkle.svg" alt=""><img class="sp2" src="a/d-sparkle.svg" alt=""><img class="pinf" src="a/pin.svg" alt=""></div>

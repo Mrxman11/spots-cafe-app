@@ -310,3 +310,4 @@
 .bars.empty i{height:10px;background:repeating-linear-gradient(90deg,var(--latte) 0 3px,transparent 3px 6px);border-radius:4px}
 .photo .ic{opacity:.9}
 .ph-label .ic{margin:0 auto}
+.ci-name.onphoto{background:rgba(255,253,248,.92);border-radius:18px;padding:10px 14px;box-shadow:0 0 24px 12px rgba(255,253,248,.55)}
