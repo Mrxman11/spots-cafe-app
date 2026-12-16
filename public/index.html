@@ -36,7 +36,7 @@ window.DATA_READY.then(() => {
   const start = (location.hash||'').slice(1);
   const S = window.S;
   if(start && window.SCREENS[start] && start!=='home'){ window.NAV.go('home'); window.NAV.go(start, start==='mode'?{m:'work'}:{}); }
-  else if(!S.onboarded && window.SCREENS.ob1){ window.NAV.go('ob1'); }
+  else if(!S.onboarded && window.SCREENS.splash){ window.NAV.go('splash'); }
   else window.NAV.go('home');
 });
 </script>

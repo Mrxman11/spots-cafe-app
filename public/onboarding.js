@@ -13,9 +13,10 @@ const FRIENDS = {
 const NAMES = ['Spot','Pip','Juniper','Mochi','Biscuit','Fig','Clover','Bun','Maple','Pebble'];
 const VIBEWORDS = {'Warm & cozy':/cozy|couch|soup|snug|tiny|family|booth/i,'Bright & airy':/bright|light|window|airy|spacious/i,'Green & leafy':/plant|patio|leafy|ivy|garden|flower/i,'Quirky & arty':/art|gallery|flower|pastel|whimsical/i};
 function firstPick(p){
-  const h = S.hood, re = VIBEWORDS[p.vibe] || /cozy/;
+  const h = S.hood, vs = p.vibes || [p.vibe], ns = p.noises || [p.noise];
+  const re = new RegExp(vs.map(v => (VIBEWORDS[v] || /cozy/).source).join('|'), 'i');
   const score = c => (re.test(c.seats+' '+c.desc+' '+c.knownFor) ? 4 : 0) + (p.must.includes('Wifi') && c.good.wifi ? 1 : 0) + (p.must.includes('Outlets') && c.good.outlet ? 1 : 0) + (p.must.includes('Restroom') && c.good.restroom ? 1 : 0)
-    + (p.noise==='Library quiet' && c.noise==='quiet' ? 2 : p.noise==='Soft buzz' && c.noise==='soft buzz' ? 2 : p.noise==='Lively is fine' && c.noise==='lively' ? 2 : 0) + (/Work|calls/.test(p.why.join(' ')) ? window.SCORE.work(c)/4 : 0)
+    + (ns.includes('Library quiet') && c.noise==='quiet' || ns.includes('Soft buzz') && c.noise==='soft buzz' || ns.includes('Lively is fine') && c.noise==='lively' ? 2 : 0) + (/Work|calls/.test(p.why.join(' ')) ? window.SCORE.work(c)/4 : 0)
     + (S.demo ? openBoost(c) : 0) + (S.demo && /Snacks/.test(p.must.join(' ')) && c.food ? 1 : 0);
   return hoodCafes(h).sort((a,b) => score(b)-score(a) || a.walk-b.walk)[0];
 }
@@ -23,36 +24,61 @@ function firstPick(p){
 const openBoost = c => { const o = window.openState(c); return o.known ? (o.open ? 6 : -6) : -3; };
 const PW = {words:'In your words',why:'Why you visit',must:'Must-haves',noise:'Noise',vibe:'Vibe',hoods:'Your clearings',loc:'Location'};
 
+/* ---- splash + sign in (sign-in is a mock; "Continue as guest" goes on to Hopper) ---- */
+SCREENS.splash = () => `<div class="splash">${sbar()}
+  <div class="splash-in"><div class="sp-mascots"><img class="sp-hop" src="a/mascot-hopper.svg" alt=""><img class="sp-spot" src="a/mascot-spot.svg" alt=""></div>
+    <h1 class="sp-name">Spot's Café</h1><p class="sp-tag">Your cozy café buddy for NYC</p>
+    <div class="sp-paws" aria-hidden="true">${[0,1,2].map(i=>`<img src="a/paw-done.svg" alt="" style="animation-delay:${i*.25}s">`).join('')}</div></div>
+  <button class="sp-tap" data-act="splashgo" aria-label="Continue"></button></div>`;
+SCREENS.splash.after = () => { clearTimeout(window.__splashT); window.__splashT = setTimeout(() => { if(NAV.cur.name==='splash') NAV.go('login', {}, {replace:1}); }, 2200); };
+ACTS.splashgo = () => { clearTimeout(window.__splashT); NAV.go('login', {}, {replace:1}); };
+SCREENS.login = () => `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
+  <div class="li-top"><img class="li-hop" src="a/mascot-hopper.svg" alt=""><img class="li-spot" src="a/mascot-spot.svg" alt=""></div>
+  <section class="li-sheet sk">
+    <h1 class="h1 li-title">Find your café, your way</h1>
+    <p class="li-sub">Save spots, earn passport stamps and get picks that fit how you work.</p>
+    <div class="li-btns">
+      <button class="li-btn apple" data-act="signin" data-w="Apple">Continue with Apple</button>
+      <button class="li-btn google" data-act="signin" data-w="Google">Continue with Google</button>
+      <button class="li-btn mail" data-act="signin" data-w="email"><img src="a/user.svg" alt="">Continue with email</button>
+    </div>
+    <div class="li-or"><i></i><span>or</span><i></i></div>
+    <button class="li-btn guest" data-act="guest">Continue as guest</button>
+    <p class="li-fine">By continuing, you agree to the Terms of Service and Privacy Policy.</p>
+  </section>`;
+ACTS.signin = (t) => toast(`Sign in with ${t.dataset.w} isn't connected in this prototype. Continue as guest for now.`);
+ACTS.guest = () => { S.guest = true; save(); NAV.go('ob1', {fresh:1}, {replace:1}); };
+
 /* ---- the conversation with Hopper ---- */
 const STEPS = [
   {scene:'edge',paw:0,ph:'Say hi...',cap:'Tap a reply or type your own',
    bot:()=>['Psst... over here!',"I'm Hopper, your guide. I'm looking for a café friend for you in these woods. Mind if I ask a few things on the way?"],
-   chips:['Sure, lead the way!','Who are you?'],single:1,
+   chips:['Sure, lead the way!','Who are you?'],single:1,one:1,
    say:v=>v==='Who are you?'?'Who are you?':'Sure, lead the way!'},
-  {scene:'edge',paw:1,key:'why',ph:'Mostly heads-down work...',cap:'Tap any that fit, or tell me in your own words',
+  {scene:'edge',paw:1,key:'why',ph:'Or type your own...',cap:'Pick any that fit, then send',
    bot:(a)=>[a.who?'Just a frog who knows every café in these woods! Shall we? First stop: what brings you to cafés?':'Yay! First stop: what brings you to cafés?'],
    q:()=>'First stop: what brings you to cafés?',
    chips:['Work solo','Take calls','Meet people','Read & relax','Coffee to go'],
    say:v=>v.includes('Work solo')&&v.includes('Take calls')?'Mostly heads-down work, but I take calls most afternoons.':list(v)},
-  {scene:'deep',paw:2,key:'must',ph:'Or describe your must-haves...',cap:'Pick as many as you like',
+  {scene:'deep',paw:2,key:'must',ph:'Or describe your must-haves...',cap:'Pick as many as you like, then send',
    bot:(a)=>[a.why.includes('Take calls')?"Calls in the afternoon, noted. I'll look for booths!":a.why.includes('Meet people')?"A social one! I'll find tables that fit everyone.":'Noted!','Now pack your satchel. What can’t you work without?'],
    q:()=>'Now pack your satchel. What can’t you go without?',
    chips:['Wifi','Outlets','Restroom','Snacks','Sunlight','Big tables'],
    say:v=>v.includes('Wifi')&&v.includes('Outlets')&&v.includes('Restroom')?'Wifi and outlets. And a clean bathroom, honestly.':list(v)},
-  {scene:'deep',paw:3,key:'noise',ph:'Type your answer...',cap:'Tap one or type your own',
-   bot:()=>['Smart packing. Listen... how loud is too loud?'],q:()=>'Listen... how loud is too loud?',chips:['Library quiet','Soft buzz','Lively is fine'],single:1,
-   say:v=>({'Soft buzz':'A soft buzz. Total silence makes me nervous.','Library quiet':'Library quiet, please. I can hear a pin drop.','Lively is fine':'Lively is fine! I like a little chaos.'})[v]||v},
-  {scene:'deep',paw:4,key:'vibe',ph:'Type your answer...',cap:'Tap one or describe your dream spot',
-   bot:(a)=>[(a.noise==='Soft buzz'?'Same! ':'Got it! ')+'Pick a treasure from the path: what kind of place feels like home?'],q:()=>'Pick a treasure from the path: what kind of place feels like home?',
-   chips:['Warm & cozy','Bright & airy','Green & leafy','Quirky & arty'],single:1,
-   say:v=>({'Warm & cozy':'Warm and cozy. Wood tables, dim lamps, a good playlist.','Bright & airy':'Bright and airy. Big windows, lots of light.','Green & leafy':'Green and leafy. Plants everywhere, please.','Quirky & arty':'Quirky and arty. Mismatched chairs and art on the walls.'})[v]||v},
-  {scene:'deep',paw:5,key:'hoods',ph:'Or type any area...',cap:'Pick a few or type any neighborhood',
+  {scene:'deep',paw:3,key:'noise',ph:'Type your answer...',cap:'Tap one or more, then send',
+   bot:()=>['Smart packing. Listen... how loud is too loud?'],q:()=>'Listen... how loud is too loud?',chips:['Library quiet','Soft buzz','Lively is fine'],
+   say:v=>v.length===1?({'Soft buzz':'A soft buzz. Total silence makes me nervous.','Library quiet':'Library quiet, please. I can hear a pin drop.','Lively is fine':'Lively is fine! I like a little chaos.'})[v[0]]:v.length===3?'Honestly, any of them works for me.':list(v)},
+  {scene:'deep',paw:4,key:'vibe',ph:'Type your answer...',cap:'Tap one or more, then send',
+   bot:(a)=>[([].concat(a.noise).includes('Soft buzz')?'Same! ':'Got it! ')+'Pick a treasure from the path: what kind of place feels like home?'],q:()=>'Pick a treasure from the path: what kind of place feels like home?',
+   chips:['Warm & cozy','Bright & airy','Green & leafy','Quirky & arty'],
+   say:v=>v.length===1?({'Warm & cozy':'Warm and cozy. Wood tables, dim lamps, a good playlist.','Bright & airy':'Bright and airy. Big windows, lots of light.','Green & leafy':'Green and leafy. Plants everywhere, please.','Quirky & arty':'Quirky and arty. Mismatched chairs and art on the walls.'})[v[0]]:list(v)},
+  {scene:'deep',paw:5,key:'hoods',ph:'Or type any area...',cap:'Pick a few, then send',
    bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.'],q:()=>'Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.',chips:['Chelsea','Columbus Circle','Somewhere else'],
    say:v=>v.length===2&&v.includes('Chelsea')?'Chelsea mostly, sometimes up by Columbus Circle.':list(v)},
   {scene:'night',paw:6,key:'loc',ph:'Type your answer...',cap:'Only while the app is open. You can change this anytime.',
-   bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],q:()=>"It's getting dark... Want me to follow your footprints so I can find spots near you?",chips:['Sure, follow me!','Maybe later'],single:1,say:v=>v},
+   bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],q:()=>"It's getting dark... Want me to follow your footprints so I can find spots near you?",chips:['Sure, follow me!','Maybe later'],single:1,one:1,say:v=>v},
   {scene:'night',paw:6,ph:'Say something...',cap:'',bot:(a)=>[a.loc==='Maybe later'?"No worries, I'll use the clearings you picked. Shh... did you hear that? Something's rustling over there...":"Shh... did you hear that? Something's rustling over there..."],
-   q:()=>"Shh... did you hear that? Something's rustling over there...",chips:['Peek behind the bush'],single:1,say:v=>null},
+   q:()=>"Shh... did you hear that? Something's rustling over there...",chips:['Peek behind the bush'],single:1,one:1,say:v=>null},
 ];
 const list = v => { if(!v.length) return ''; if(v.length===1) return v[0]+'.'; return v.slice(0,-1).join(', ')+' and '+v[v.length-1].toLowerCase()+'.'; };
 
@@ -80,8 +106,8 @@ function draw(){
   log.innerHTML = ob.log.map(m => m.u ? `<div class="um sk">${esc(m.t)}</div>` : `<div class="bm"><img class="av" src="a/mascot-hopper.svg" alt=""><div class="bb sk">${esc(m.t)}</div></div>`).join('')
     + (ob.busy?`<div class="bm"><img class="av" src="a/mascot-hopper.svg" alt=""><div class="bb sk typing"><i></i><i></i><i></i></div></div>`:'');
   const st = STEPS[ob.step], sug = document.getElementById('obsug');
-  sug.innerHTML = ob.busy ? '' : `${st.cap?`<span class="capp">${st.cap}</span>`:''}<div class="chips">${st.chips.map(c=>`<button class="chip sk ${ob.sel.includes(c)?'on':''}" data-act="obchip" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
-    ${!st.single&&ob.sel.length?`<button class="chip sk donec" data-act="obdone">Done ${gl('arrow')}</button>`:''}</div>`;
+  sug.innerHTML = ob.busy ? '' : `${st.cap?`<span class="capp">${st.cap}</span>`:''}<div class="chips obchips">${st.chips.map(c=>`<button class="chip obc sk ${ob.sel.includes(c)?'on':''}" data-act="obchip" data-c="${esc(c)}" aria-pressed="${ob.sel.includes(c)}">${esc(c)}</button>`).join('')}</div>`;
+  const f = document.querySelector('[data-ob]'); if(f) f.classList.toggle('ready', !ob.busy && ob.sel.length > 0);
   log.scrollTop = log.scrollHeight;
 }
 function say(){
@@ -97,9 +123,9 @@ function answer(vals, typed){
   const st = STEPS[ob.step];
   ob.marks[ob.step] = ob.log.length;
   if(typed && ob.step < STEPS.length-1) return answerTyped(vals, typed);
-  if(st.key){ ob.ans[st.key] = st.single ? (vals[0]||typed) : (vals.length?vals:[typed]); }
+  if(st.key){ ob.ans[st.key] = st.one ? (vals[0]||typed) : (vals.length?vals:[typed]); }
   if(ob.step===0 && vals[0]==='Who are you?') ob.ans.who = true;
-  const text = typed || st.say(st.single?vals[0]:vals);
+  const text = typed || st.say(st.one?vals[0]:vals);
   if(text) ob.log.push({u:1,t:text});
   ob.sel = [];
   advance(st);
@@ -146,12 +172,12 @@ async function answerTyped(vals, typed){
   const st = STEPS[ob.step], idx = ob.step, key = st.key || 'greeting', t0 = Date.now();
   ob.log.push({u:1, t:typed}); ob.sel = []; ob.busy = true; draw();
   const local = kwMatch(st.key, typed);
-  const j = await hopCall({kind:'step', key, question:(st.q ? st.q(ob.ans) : st.bot(ob.ans).slice(-1)[0]), options:st.chips, single:!!st.single, text:typed, answers:ob.ans}, 5500);
+  const j = await hopCall({kind:'step', key, question:(st.q ? st.q(ob.ans) : st.bot(ob.ans).slice(-1)[0]), options:st.chips, single:!!st.one, text:typed, answers:ob.ans}, 5500);
   await new Promise(r => setTimeout(r, Math.max(0, 900 - (Date.now() - t0))));   // let the typing dots breathe
   if(!ob || ob.step !== idx || !document.getElementById('oblog')) return;          // they went back or left
   const picks = j?.picks?.length ? j.picks : local;
   if(st.key){
-    if(st.single) ob.ans[st.key] = vals[0] || picks[0] || DEFAULTS[st.key] || '';
+    if(st.one) ob.ans[st.key] = vals[0] || picks[0] || DEFAULTS[st.key] || '';
     else ob.ans[st.key] = [...new Set([...vals, ...picks])];
   }
   if(idx===0 && /who|what are you|your name/i.test(typed)) ob.ans.who = true;
@@ -173,21 +199,26 @@ async function rustle(){
   if(!ob.friendP) startFriend();
   if(!ob.friendAI){ ob.busy = true; draw(); await Promise.race([ob.friendP, new Promise(r => setTimeout(r, 3000))]); ob.busy = false; }
   ob.rustle = 1; NAV.render(''); setTimeout(()=>{ if(!ob.rustle) return; ob.rustle = 2; const b=document.querySelector('.bush'); if(b) b.classList.add('peek'); }, 1300); setTimeout(()=>{ if(NAV.cur.name==='ob1' && ob.rustle) NAV.go('ob9'); }, 2900); }
+// Tapping a chip only selects it (tap again to unselect); the send button answers.
+// On yes/no style steps ('one'), picking a chip swaps out the other one.
 ACTS.obchip = (t) => { if(ob.busy) return; const st = STEPS[ob.step], c = t.dataset.c;
-  if(st.single) return answer([c]);
-  ob.sel.includes(c) ? ob.sel.splice(ob.sel.indexOf(c),1) : ob.sel.push(c); draw(); };
-ACTS.obdone = () => answer([...ob.sel]);
+  if(st.one) ob.sel = ob.sel[0]===c ? [] : [c];
+  else ob.sel.includes(c) ? ob.sel.splice(ob.sel.indexOf(c),1) : ob.sel.push(c);
+  draw(); };
 ACTS.obback = () => { if(ob.busy) return; ob.rustle = 0; ob.react = null; if(ob.step>0){ ob.step--; ob.log = ob.log.slice(0, ob.marks[ob.step] ?? ob.log.length); ob.sel=[]; NAV.render(''); } };
 ACTS.obskip = () => { S.onboarded = true; save(); NAV.go('home', {}, {reset:1}); };
 phone.addEventListener('submit', e => { const f = e.target.closest('[data-ob]'); if(!f) return; e.preventDefault(); if(ob.busy) return;
   const v = f.m.value.trim(); const st = STEPS[ob.step];
-  if(!v){ if(!st.single && ob.sel.length) answer([...ob.sel]); return; }
-  f.m.value=''; answer(st.single ? [] : [...ob.sel], v); });
+  if(!v){ if(ob.sel.length) answer([...ob.sel]); else toast('Tap an answer or type one first'); return; }
+  f.m.value=''; answer([...ob.sel], v); });
 
 /* ---- picking the friend ---- */
+const arr = v => Array.isArray(v) ? v.filter(Boolean) : v ? [v] : [];
 function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
-  return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:a.noise||p.noise||'Soft buzz',
-    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||[S.demo?'Columbus Circle':'Chelsea'], loc:S.location?'While using the app':'Off',
+  const noises = arr(a.noise).length ? arr(a.noise) : arr(p.noises).length ? arr(p.noises) : arr(p.noise).length ? arr(p.noise) : ['Soft buzz'];
+  const vibes = arr(a.vibe).length ? arr(a.vibe) : arr(p.vibes).length ? arr(p.vibes) : arr(p.vibe).length ? arr(p.vibe) : ['Warm & cozy'];
+  return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:noises[0], noises,
+    vibe:vibes[0], vibes, hoods:a.hoods?.length?a.hoods:p.hoods||[S.demo?'Columbus Circle':'Chelsea'], loc:S.location?'While using the app':'Off',
     words: ob ? myWords() : p.words || []}; }
 // Short versions of what they typed (not the greeting or the location answer), for the notebook and Spot's chat.
 function myWords(){ return ['why','must','noise','vibe','hoods'].filter(k => ob.notes[k]).map(k => ob.words[k] || (ob.notes[k].length > 40 ? ob.notes[k].slice(0,38)+'…' : ob.notes[k])).slice(0,4); }
@@ -199,8 +230,9 @@ function pickFriendLocal(){ const p = prefs(), w = p.why, m = p.must, words = Ob
   if(w.includes('Meet people')) add('social',3); if(w.includes('Coffee to go')) add('pastry',3);
   if(m.includes('Wifi')) add('spot',1); if(m.includes('Outlets')) add('spot',1); if(m.includes('Big tables')) add('social',1.5);
   if(m.includes('Snacks')) add('sweet',2.5); if(m.includes('Sunlight')) add('sipper',1);
-  if(p.noise==='Library quiet'){ add('sipper',1.5); add('spot',0.5); } if(p.noise==='Lively is fine'){ add('social',1.5); add('pastry',0.5); }
-  if(p.vibe==='Warm & cozy') add('sipper',1); if(p.vibe==='Quirky & arty') add('social',1); if(p.vibe==='Bright & airy') add('pastry',0.5); if(p.vibe==='Green & leafy') add('sipper',0.5);
+  const ns = p.noises || [p.noise], vs = p.vibes || [p.vibe];
+  if(ns.includes('Library quiet')){ add('sipper',1.5); add('spot',0.5); } if(ns.includes('Lively is fine')){ add('social',1.5); add('pastry',0.5); }
+  if(vs.includes('Warm & cozy')) add('sipper',1); if(vs.includes('Quirky & arty')) add('social',1); if(vs.includes('Bright & airy')) add('pastry',0.5); if(vs.includes('Green & leafy')) add('sipper',0.5);
   if(/pastr|cake|croissant|sweet|dessert|cookie|treat|doughnut|donut|chocolate/i.test(words)) add('sweet',3);
   if(/book|read|novel|journal|slow|linger/i.test(words)) add('sipper',2);
   if(/friend|date|group|people/i.test(words)) add('social',2);
@@ -211,7 +243,7 @@ function startFriend(){
   const seq = ob.fseq = (ob.fseq||0) + 1, p = prefs(), h0 = S.hood;
   setHood(p.hoods); const c = firstPick(p); S.hood = h0;
   ob.friendCafe = c.id; ob.friendAI = null;
-  ob.friendP = hopCall({kind:'friend', answers:{why:p.why, must:p.must, noise:p.noise, vibe:p.vibe}, notes:ob.notes,
+  ob.friendP = hopCall({kind:'friend', answers:{why:p.why, must:p.must, noise:p.noises, vibe:p.vibes}, notes:ob.notes,
       cafe:{id:c.id, name:c.name, about:c.desc, knownFor:c.knownFor, seating:c.seats, noise:c.noise, wifi:c.wifi, food:c.food}}, 8000)
     .then(j => { if(ob && ob.fseq===seq && j && j.friend) ob.friendAI = j; return j; });
 }
@@ -244,7 +276,7 @@ function setHood(hs){ if(S.demo) S.hood = hs.length===1 && hs[0]==='Chelsea' ? '
 
 SCREENS.ob10 = () => {
   const p = S.prefs || prefs(), nm = S.friendName || 'Spot';
-  const rows = [...(p.words?.length?[['words',p.words]]:[]),['why',p.why],['must',p.must],['noise',[p.noise]],['vibe',[p.vibe]],['hoods',p.hoods],['loc',[S.location?'While using the app':'Off']]];
+  const rows = [...(p.words?.length?[['words',p.words]]:[]),['why',p.why],['must',p.must],['noise',p.noises||[p.noise]],['vibe',p.vibes||[p.vibe]],['hoods',p.hoods],['loc',[S.location?'While using the app':'Off']]];
   return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
   <main class="body stack g12" style="padding:0 24px 110px;position:relative;z-index:2">
     <div class="msg-row"><button class="ib sk" data-back aria-label="Back" style="position:absolute;left:0;top:0;z-index:5">${gl('back','back')}</button><img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:60px;height:62px;margin-left:8px;flex:none"><div class="bubble sk" style="border-radius:20px">I wrote down everything you love. Check it over!</div></div>
@@ -255,8 +287,9 @@ SCREENS.ob10 = () => {
   <div class="sticky">${btn('Save my preferences','check','data-act="savepref"')}</div>`;
 };
 const OPTS = {why:STEPS[1].chips, must:STEPS[2].chips, noise:STEPS[3].chips, vibe:STEPS[4].chips, hoods:STEPS[5].chips, loc:['While using the app','Off']};
-ACTS.editpref = (t) => { const k = t.dataset.k, p = S.prefs = S.prefs || prefs(); const single = ['noise','vibe','loc'].includes(k);
-  const cur = k==='loc' ? [S.location?'While using the app':'Off'] : single ? [p[k]] : p[k];
+ACTS.editpref = (t) => { const k = t.dataset.k, p = S.prefs = S.prefs || prefs(); const single = k==='loc';
+  if(k==='noise') p.noises = p.noises || [p.noise]; if(k==='vibe') p.vibes = p.vibes || [p.vibe];
+  const cur = k==='loc' ? [S.location?'While using the app':'Off'] : k==='noise' ? p.noises : k==='vibe' ? p.vibes : p[k];
   const d = document.createElement('div'); d.className='editw';
   d.innerHTML = `<div class="dim" data-act="editclose"></div><section class="sheet sk"><div class="grab"></div><h2 class="h2">${PW[k]}</h2><p class="cap">${single?'Pick one':'Pick as many as you like'}</p>
     <div class="chips">${OPTS[k].map(o=>`<button class="chip sk ${cur.includes(o)?'on':''}" data-act="editopt" data-k="${k}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div style="height:16px"></div>${btn('Done','check','data-act="editclose"')}</section>`;
@@ -264,7 +297,7 @@ ACTS.editpref = (t) => { const k = t.dataset.k, p = S.prefs = S.prefs || prefs()
 ACTS.editopt = (t) => { const {k,o} = t.dataset, p = S.prefs;
   if(k==='loc'){ S.location = o!=='Off'; }
   else if(k==='hoods'){ const a = p.hoods; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); setHood(a); }
-  else if(['noise','vibe'].includes(k)) p[k] = o;
+  else if(['noise','vibe'].includes(k)){ const a = p[k+'s']; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); p[k] = a[0]; }
   else if(k!=='hoods'){ const a = p[k]; a.includes(o) ? (a.length>1 && a.splice(a.indexOf(o),1)) : a.push(o); }
   save(); document.querySelector('.editw')?.remove(); NAV.render(''); ACTS.editpref({dataset:{k}}); };
 ACTS.editclose = () => { document.querySelector('.editw')?.remove(); };
