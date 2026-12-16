@@ -55,8 +55,12 @@ const STEPS = [
    bot:()=>['Psst... over here!',"I'm Hopper, your guide. I'm looking for a café friend for you in these woods. Mind if I ask a few things on the way?"],
    chips:['Sure, lead the way!','Who are you?'],single:1,one:1,
    say:v=>v==='Who are you?'?'Who are you?':'Sure, lead the way!'},
+  {scene:'edge',paw:0,key:'name',ph:'Type your name...',cap:'Type a name and send',
+   bot:(a)=>[a.who?"Just a frog who knows every café in these woods! But first, what should I call you?":"Yay! First things first: what should I call you?"],
+   q:()=>'First things first: what should I call you?',
+   chips:['Skip for now'],single:1,one:1,say:v=>v},
   {scene:'edge',paw:1,key:'why',ph:'Or type your own...',cap:'Pick any that fit, then send',
-   bot:(a)=>[a.who?'Just a frog who knows every café in these woods! Shall we? First stop: what brings you to cafés?':'Yay! First stop: what brings you to cafés?'],
+   bot:()=>['First stop: what brings you to cafés?'],
    q:()=>'First stop: what brings you to cafés?',
    chips:['Work solo','Take calls','Meet people','Read & relax','Coffee to go','Treat myself'],
    say:v=>v.includes('Work solo')&&v.includes('Take calls')?'Mostly heads-down work, but I take calls most afternoons.':list(v)},
@@ -119,9 +123,26 @@ function say(){
     if(msgs.length){ ob.log.push({t:msgs.shift()}); draw(); setTimeout(next, msgs.length?800:400); } else { ob.busy=false; draw(); } };
   setTimeout(next, 600);
 }
+// "my name is alex" / "I'm Sam!" / "call me jo" -> "Alex" / "Sam" / "Jo"
+function cleanName(t){
+  let n = String(t).trim().replace(/^(hi|hey|hello|yo)\b[\s,!.]*/i, '')
+    .replace(/^(my name is|my name's|my names|name's|names|i am|i'm|im|call me|it's|its|this is)\s+/i, '')
+    .replace(/[^\p{L}\p{M}' -]/gu, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
+  n = n.replace(/\b\p{L}/gu, ch => ch.toUpperCase());
+  return n.slice(0, 14).trim();
+}
+function answerName(vals, typed){
+  const st = STEPS[ob.step], name = typed ? cleanName(typed) : '';
+  ob.log.push({u:1, t: typed || "Let's skip that for now."}); ob.sel = [];
+  if(name){ S.name = name; ob.ans.name = name; save(); ob.react = `Nice to meet you, ${name}! I'll remember that.`; }
+  else { const fallback = (new URLSearchParams(location.search).get('name') || '').slice(0, 14) || 'friend';
+    S.name = fallback; save(); ob.react = `${typed ? "Hmm, I didn't quite catch that." : 'No worries!'} I'll call you ${fallback} for now.`; }
+  advance(st);
+}
 function answer(vals, typed){
   const st = STEPS[ob.step];
   ob.marks[ob.step] = ob.log.length;
+  if(st.key === 'name') return answerName(vals, typed);
   if(typed && ob.step < STEPS.length-1) return answerTyped(vals, typed);
   if(st.key){ ob.ans[st.key] = st.one ? (vals[0]||typed) : (vals.length?vals:[typed]); }
   if(ob.step===0 && vals[0]==='Who are you?') ob.ans.who = true;
@@ -274,7 +295,8 @@ SCREENS.ob10 = () => {
   </main>
   <div class="sticky">${btn('Save my preferences','check','data-act="savepref"')}</div>`;
 };
-const OPTS = {why:STEPS[1].chips, must:STEPS[2].chips, noise:STEPS[3].chips, vibe:STEPS[4].chips, hoods:STEPS[5].chips, loc:['While using the app','Off']};
+const stepChips = k => STEPS.find(x => x.key === k).chips;
+const OPTS = {why:stepChips('why'), must:stepChips('must'), noise:stepChips('noise'), vibe:stepChips('vibe'), hoods:stepChips('hoods'), loc:['While using the app','Off']};
 ACTS.editpref = (t) => { const k = t.dataset.k, p = S.prefs = S.prefs || prefs(); const single = k==='loc';
   if(k==='noise') p.noises = p.noises || [p.noise]; if(k==='vibe') p.vibes = p.vibes || [p.vibe];
   const cur = k==='loc' ? [S.location?'While using the app':'Off'] : k==='noise' ? p.noises : k==='vibe' ? p.vibes : p[k];

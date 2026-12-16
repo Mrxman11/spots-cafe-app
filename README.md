@@ -22,13 +22,13 @@ api/spot.js      Vercel serverless function that talks to Gemini (keeps the API 
 
 ## Live demo: "Tonight near Columbus Circle"
 
-Open **`https://YOUR-SITE/?demo`** (add `&name=Alex` to greet someone by name). Every load starts fresh: progress is cleared, the neighborhood is Columbus Circle, and Hopper's onboarding opens.
+Open **`https://YOUR-SITE/?demo`**. Hopper asks for a name during onboarding (`&name=Alex` only sets the fallback if someone skips). Every load starts fresh: progress is cleared, the neighborhood is Columbus Circle, and Hopper's onboarding opens.
 
 **Pin the clock for the stage:** add `&time=18:30` (any `HH:MM`). Greetings, "open till…" labels and the open-now answers then use that time. Most picks close at 8–9pm, so pin a time before 8 if you present later than that.
 
 **Start:** a splash screen, then sign-in. Apple, Google and email are mock buttons (they show a "not connected" note); tap **Continue as guest** to go on.
 
-**Flow 1: Onboarding (audience picks).** Hopper asks why you visit, must-haves, noise and vibe; pick **Columbus Circle** on the forest map. Tapping a chip only selects it (tap again to unselect); you can pick several, including more than one noise level or vibe, then tap **send**, which turns green once something is picked. Yes/no steps take one answer. Your café friend is revealed, then a first pick that's open right now.
+**Flow 1: Onboarding (audience picks).** Hopper first asks what to call you (type a name like "I'm Maya" or tap Skip for now; Skip uses `&name=` from the link, or "friend"). Then he asks why you visit, must-haves, noise and vibe; pick **Columbus Circle** on the forest map. Tapping a chip only selects it (tap again to unselect); you can pick several, including more than one noise level or vibe, then tap **send**, which turns green once something is picked. Yes/no steps take one answer. Your café friend is revealed, then a first pick that's open right now.
 
 **Hopper listens when you type.** Taps stay instant and scripted. If you *type* an answer instead, Hopper's AI reacts to what was actually said (one short line), turns it into the right options, and saves it under "In your words" in the notebook. The café friend is decided from **all** the answers, with typed words counting most, and the reveal says why ("You said…"). If the AI takes longer than about 5 seconds or is down, Hopper uses his scripted line and keyword matching, so the demo never stalls. Hopper has his own limit (`HOPPER_LIMIT_PER_HOUR`, default 200), separate from Spot's.
 

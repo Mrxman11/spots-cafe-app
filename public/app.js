@@ -16,12 +16,12 @@ const TIME = now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).r
 let S = {
   saved:{}, hood:'chelsea',
   filters:{noise:'',must:['Wifi','Outlets'],when:[],walk:'10 min'},
-  query:'', location:true, visited:[], name:'Sam', companion:'spot',
+  query:'', location:true, visited:[], name:'friend', companion:'spot',
   review:{}, prefs:null, onboarded:false
 };
 // Live demo: open the site with ?demo (optionally &name=Alex). Every page load starts fresh in Columbus Circle with Hopper's onboarding.
 const QS = new URLSearchParams(location.search);
-if(QS.has('demo')){ try{ localStorage.removeItem('cafe-proto'); }catch(e){} Object.assign(S, {demo:true, hood:'columbus', name:(QS.get('name')||'Sam').slice(0,14)}); }
+if(QS.has('demo')){ try{ localStorage.removeItem('cafe-proto'); }catch(e){} Object.assign(S, {demo:true, hood:'columbus', name:(QS.get('name')||'friend').slice(0,14)}); }
 else try{ const s = JSON.parse(localStorage.getItem('cafe-proto')||'null'); if(s) S = Object.assign(S, s); }catch(e){}
 const save = () => { try{ localStorage.setItem('cafe-proto', JSON.stringify(S)); }catch(e){} };
 window.S = S;
