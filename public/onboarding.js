@@ -21,7 +21,7 @@ function firstPick(p){
 }
 // In the live demo, Hopper only suggests cafés that are open right now (they're shown on stage, often in the evening).
 const openBoost = c => { const o = window.openState(c); return o.known ? (o.open ? 6 : -6) : -3; };
-const PW = {why:'Why you visit',must:'Must-haves',noise:'Noise',vibe:'Vibe',hoods:'Your clearings',loc:'Location'};
+const PW = {words:'In your words',why:'Why you visit',must:'Must-haves',noise:'Noise',vibe:'Vibe',hoods:'Your clearings',loc:'Location'};
 
 /* ---- the conversation with Hopper ---- */
 const STEPS = [
@@ -31,33 +31,36 @@ const STEPS = [
    say:v=>v==='Who are you?'?'Who are you?':'Sure, lead the way!'},
   {scene:'edge',paw:1,key:'why',ph:'Mostly heads-down work...',cap:'Tap any that fit, or tell me in your own words',
    bot:(a)=>[a.who?'Just a frog who knows every café in these woods! Shall we? First stop: what brings you to cafés?':'Yay! First stop: what brings you to cafés?'],
+   q:()=>'First stop: what brings you to cafés?',
    chips:['Work solo','Take calls','Meet people','Read & relax','Coffee to go'],
    say:v=>v.includes('Work solo')&&v.includes('Take calls')?'Mostly heads-down work, but I take calls most afternoons.':list(v)},
   {scene:'deep',paw:2,key:'must',ph:'Or describe your must-haves...',cap:'Pick as many as you like',
    bot:(a)=>[a.why.includes('Take calls')?"Calls in the afternoon, noted. I'll look for booths!":a.why.includes('Meet people')?"A social one! I'll find tables that fit everyone.":'Noted!','Now pack your satchel. What can’t you work without?'],
+   q:()=>'Now pack your satchel. What can’t you go without?',
    chips:['Wifi','Outlets','Restroom','Snacks','Sunlight','Big tables'],
    say:v=>v.includes('Wifi')&&v.includes('Outlets')&&v.includes('Restroom')?'Wifi and outlets. And a clean bathroom, honestly.':list(v)},
   {scene:'deep',paw:3,key:'noise',ph:'Type your answer...',cap:'Tap one or type your own',
-   bot:()=>['Smart packing. Listen... how loud is too loud?'],chips:['Library quiet','Soft buzz','Lively is fine'],single:1,
+   bot:()=>['Smart packing. Listen... how loud is too loud?'],q:()=>'Listen... how loud is too loud?',chips:['Library quiet','Soft buzz','Lively is fine'],single:1,
    say:v=>({'Soft buzz':'A soft buzz. Total silence makes me nervous.','Library quiet':'Library quiet, please. I can hear a pin drop.','Lively is fine':'Lively is fine! I like a little chaos.'})[v]||v},
   {scene:'deep',paw:4,key:'vibe',ph:'Type your answer...',cap:'Tap one or describe your dream spot',
-   bot:(a)=>[(a.noise==='Soft buzz'?'Same! ':'Got it! ')+'Pick a treasure from the path: what kind of place feels like home?'],
+   bot:(a)=>[(a.noise==='Soft buzz'?'Same! ':'Got it! ')+'Pick a treasure from the path: what kind of place feels like home?'],q:()=>'Pick a treasure from the path: what kind of place feels like home?',
    chips:['Warm & cozy','Bright & airy','Green & leafy','Quirky & arty'],single:1,
    say:v=>({'Warm & cozy':'Warm and cozy. Wood tables, dim lamps, a good playlist.','Bright & airy':'Bright and airy. Big windows, lots of light.','Green & leafy':'Green and leafy. Plants everywhere, please.','Quirky & arty':'Quirky and arty. Mismatched chairs and art on the walls.'})[v]||v},
   {scene:'deep',paw:5,key:'hoods',ph:'Or type any area...',cap:'Pick a few or type any neighborhood',
-   bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.'],chips:['Chelsea','Columbus Circle','Somewhere else'],
+   bot:()=>['Ooh, I know the kind. Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.'],q:()=>'Which parts of the forest do you wander? I know Chelsea and Columbus Circle best so far.',chips:['Chelsea','Columbus Circle','Somewhere else'],
    say:v=>v.length===2&&v.includes('Chelsea')?'Chelsea mostly, sometimes up by Columbus Circle.':list(v)},
   {scene:'night',paw:6,key:'loc',ph:'Type your answer...',cap:'Only while the app is open. You can change this anytime.',
-   bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],chips:['Sure, follow me!','Maybe later'],single:1,say:v=>v},
+   bot:()=>["It's getting dark... Want me to follow your footprints so I can find spots near you?"],q:()=>"It's getting dark... Want me to follow your footprints so I can find spots near you?",chips:['Sure, follow me!','Maybe later'],single:1,say:v=>v},
   {scene:'night',paw:6,ph:'Say something...',cap:'',bot:(a)=>[a.loc==='Maybe later'?"No worries, I'll use the clearings you picked. Shh... did you hear that? Something's rustling over there...":"Shh... did you hear that? Something's rustling over there..."],
-   chips:['Peek behind the bush'],single:1,say:v=>null},
+   q:()=>"Shh... did you hear that? Something's rustling over there...",chips:['Peek behind the bush'],single:1,say:v=>null},
 ];
 const list = v => { if(!v.length) return ''; if(v.length===1) return v[0]+'.'; return v.slice(0,-1).join(', ')+' and '+v[v.length-1].toLowerCase()+'.'; };
 
 let ob = null;
-const fresh = () => ({step:0, log:[], sel:[], busy:false, ans:{why:[],must:[],noise:'',vibe:'',hoods:[],loc:'',who:false}, marks:[]});
+const fresh = () => ({step:0, log:[], sel:[], busy:false, ans:{why:[],must:[],noise:'',vibe:'',hoods:[],loc:'',who:false}, marks:[], notes:{}, words:{}, react:null, friendAI:null});
 SCREENS.ob1 = (p) => {
   if(!ob || p.fresh && ob.fresh!==p){ ob = fresh(); ob.fresh = p; }
+  hopReady();
   const st = STEPS[ob.step];
   return `<div class="obbg" style="background-image:url(a/scene-${st.scene}.jpg)"></div>${sbar(st.scene==='night')}
   <header class="obh">${ob.step?`<button class="ib sk" data-act="obback" aria-label="Back">${gl('back','back')}</button>`:'<span style="width:44px"></span>'}
@@ -82,7 +85,10 @@ function draw(){
   log.scrollTop = log.scrollHeight;
 }
 function say(){
-  const st = STEPS[ob.step], msgs = st.bot(ob.ans); ob.busy = true; draw();
+  const st = STEPS[ob.step]; let msgs = st.bot(ob.ans);
+  // If the last answer was typed, open with Hopper's personal reaction instead of the scripted lead-in.
+  if(ob.react){ msgs = [ob.react, st.q ? st.q(ob.ans) : msgs[msgs.length-1]]; ob.react = null; }
+  ob.busy = true; draw();
   const next = () => { if(!document.getElementById('oblog')) return;
     if(msgs.length){ ob.log.push({t:msgs.shift()}); draw(); setTimeout(next, msgs.length?800:400); } else { ob.busy=false; draw(); } };
   setTimeout(next, 600);
@@ -90,16 +96,70 @@ function say(){
 function answer(vals, typed){
   const st = STEPS[ob.step];
   ob.marks[ob.step] = ob.log.length;
+  if(typed && ob.step < STEPS.length-1) return answerTyped(vals, typed);
   if(st.key){ ob.ans[st.key] = st.single ? (vals[0]||typed) : (vals.length?vals:[typed]); }
   if(ob.step===0 && vals[0]==='Who are you?') ob.ans.who = true;
   const text = typed || st.say(st.single?vals[0]:vals);
   if(text) ob.log.push({u:1,t:text});
   ob.sel = [];
-  if(st.key==='loc'){ if(vals[0]==='Sure, follow me!'){ return showPerm(); } S.location = false; }
+  advance(st);
+}
+function advance(st){
+  if(st.key==='hoods') startFriend();   // decide the friend in the background while the last two steps play
+  if(st.key==='loc'){ if(ob.ans.loc==='Sure, follow me!'){ return showPerm(); } S.location = false; }
   if(ob.step === STEPS.length-1){ return rustle(); }
-  const prevScene = st.scene; ob.step++;
-  if(STEPS[ob.step].scene!==prevScene){ NAV.render(''); return; }
-  NAV.render('');
+  ob.step++; NAV.render('');
+}
+
+/* ---- Hopper's AI: only used when someone TYPES. Taps stay instant and scripted. ---- */
+let HOP_AI = null;
+async function hopReady(){ if(HOP_AI !== null) return HOP_AI;
+  try{ const r = await fetch('api/spot'); const j = r.ok ? await r.json() : {}; HOP_AI = !!j.ok; }catch(e){ HOP_AI = false; } return HOP_AI; }
+async function hopCall(payload, ms){
+  if(!(await hopReady())) return null;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try{ const r = await fetch('api/spot', {method:'POST', headers:{'content-type':'application/json'}, signal:ctl.signal, body:JSON.stringify({mode:'hopper', ...payload})});
+    return r.ok ? await r.json() : null; }catch(e){ return null; }finally{ clearTimeout(t); }
+}
+// Instant keyword matching: the fallback when the AI is slow, off or unavailable (and it works offline).
+const KW = {
+  why:[['Work solo',/work|laptop|study|focus|code|coding|write|writing|email|homework|deadline|grind/i],['Take calls',/call|meeting|zoom|teams|interview|phone/i],
+       ['Meet people',/friend|meet|date|people|social|group|catch up|hang/i],['Read & relax',/read|book|relax|chill|journal|unwind|people.?watch|sketch|draw/i],
+       ['Coffee to go',/to.?go|grab|quick|commute|on the way|takeaway|run in/i]],
+  must:[['Wifi',/wi-?fi|internet|connection/i],['Outlets',/outlet|plug|charg|power|battery/i],['Restroom',/bathroom|restroom|toilet|loo/i],
+        ['Snacks',/snack|food|pastr|croissant|cake|cookie|eat|hungry|sweet|treat|bagel|sandwich/i],['Sunlight',/sun|natural light|window|daylight|bright/i],['Big tables',/big table|space|room to spread|group|spread out|desk/i]],
+  noise:[['Library quiet',/quiet|silent|silence|library|calm|peace|hush|focus/i],['Lively is fine',/loud|lively|busy|music|chaos|energy|buzzing|noise is fine|don.?t mind/i],['Soft buzz',/buzz|bit of noise|some noise|background|hum|medium|in between/i]],
+  vibe:[['Warm & cozy',/cozy|cosy|warm|wood|dim|candle|couch|fireplace|snug|homey/i],['Bright & airy',/bright|airy|window|minimal|clean|white|light|open|modern/i],
+        ['Green & leafy',/plant|green|garden|leaf|patio|outdoor|nature|tree|flower/i],['Quirky & arty',/art|quirky|weird|funky|vintage|colou?r|eclectic|indie|record|books?\b/i]],
+  hoods:[['Chelsea',/chelsea|high line|meatpacking|flatiron/i],['Columbus Circle',/columbus|lincoln|upper west|uws|central park|hell.?s kitchen|midtown west|57th|59th/i]],
+  loc:[['Maybe later',/\bno\b|nah|later|don.?t|not now|nope|rather not|private/i],['Sure, follow me!',/yes|sure|ok|okay|yeah|yep|go|fine|follow/i]],
+};
+const DEFAULTS = {noise:'Soft buzz', vibe:'Warm & cozy', loc:'Sure, follow me!'};
+const kwMatch = (key, text) => { const m = (KW[key]||[]).filter(([,re]) => re.test(text)).map(([o]) => o);
+  if(key==='hoods' && !m.length && text.trim()) return ['Somewhere else']; return m; };
+function fallbackReact(key, picks){ const p = picks[0];
+  return ({greeting:'Ha! You and I are going to get along.',
+    why:'Ooh, noted in my leaf journal!', must:'Packed it right into the satchel!',
+    noise:p==='Library quiet'?'Shh... tiptoes it is.':p==='Lively is fine'?'A little chaos, love it!':'A gentle hum, got it.',
+    vibe:'Ooh, I can picture it already.', hoods:'Those woods I can work with!', loc:'Got it!'})[key] || 'Got it!'; }
+async function answerTyped(vals, typed){
+  const st = STEPS[ob.step], idx = ob.step, key = st.key || 'greeting', t0 = Date.now();
+  ob.log.push({u:1, t:typed}); ob.sel = []; ob.busy = true; draw();
+  const local = kwMatch(st.key, typed);
+  const j = await hopCall({kind:'step', key, question:(st.q ? st.q(ob.ans) : st.bot(ob.ans).slice(-1)[0]), options:st.chips, single:!!st.single, text:typed, answers:ob.ans}, 5500);
+  await new Promise(r => setTimeout(r, Math.max(0, 900 - (Date.now() - t0))));   // let the typing dots breathe
+  if(!ob || ob.step !== idx || !document.getElementById('oblog')) return;          // they went back or left
+  const picks = j?.picks?.length ? j.picks : local;
+  if(st.key){
+    if(st.single) ob.ans[st.key] = vals[0] || picks[0] || DEFAULTS[st.key] || '';
+    else ob.ans[st.key] = [...new Set([...vals, ...picks])];
+  }
+  if(idx===0 && /who|what are you|your name/i.test(typed)) ob.ans.who = true;
+  ob.notes[key] = typed.slice(0, 240);                    // their own words, for choosing the friend
+  if(j?.note) ob.words[key] = j.note;                    // short version, shown in the notebook
+  ob.react = j?.reply || fallbackReact(key, picks);
+  ob.busy = false;
+  advance(st);
 }
 SCREENS.ob1.after = () => { if(ob.rustle) return draw(); const st=STEPS[ob.step]; const lastBot = ob.log.length && !ob.log[ob.log.length-1].u; if(!ob.busy && !lastBot) say(); else draw(); };
 function showPerm(){
@@ -109,12 +169,15 @@ function showPerm(){
   phone.appendChild(d);
 }
 ACTS.perm = (t) => { S.location = t.dataset.v==='1'; save(); document.querySelector('.perm-wrap')?.remove(); ob.step++; NAV.render(''); };
-function rustle(){ ob.rustle = 1; NAV.render(''); setTimeout(()=>{ if(!ob.rustle) return; ob.rustle = 2; const b=document.querySelector('.bush'); if(b) b.classList.add('peek'); }, 1300); setTimeout(()=>{ if(NAV.cur.name==='ob1' && ob.rustle) NAV.go('ob9'); }, 2900); }
+async function rustle(){
+  if(!ob.friendP) startFriend();
+  if(!ob.friendAI){ ob.busy = true; draw(); await Promise.race([ob.friendP, new Promise(r => setTimeout(r, 3000))]); ob.busy = false; }
+  ob.rustle = 1; NAV.render(''); setTimeout(()=>{ if(!ob.rustle) return; ob.rustle = 2; const b=document.querySelector('.bush'); if(b) b.classList.add('peek'); }, 1300); setTimeout(()=>{ if(NAV.cur.name==='ob1' && ob.rustle) NAV.go('ob9'); }, 2900); }
 ACTS.obchip = (t) => { if(ob.busy) return; const st = STEPS[ob.step], c = t.dataset.c;
   if(st.single) return answer([c]);
   ob.sel.includes(c) ? ob.sel.splice(ob.sel.indexOf(c),1) : ob.sel.push(c); draw(); };
 ACTS.obdone = () => answer([...ob.sel]);
-ACTS.obback = () => { if(ob.busy) return; ob.rustle = 0; if(ob.step>0){ ob.step--; ob.log = ob.log.slice(0, ob.marks[ob.step] ?? ob.log.length); ob.sel=[]; NAV.render(''); } };
+ACTS.obback = () => { if(ob.busy) return; ob.rustle = 0; ob.react = null; if(ob.step>0){ ob.step--; ob.log = ob.log.slice(0, ob.marks[ob.step] ?? ob.log.length); ob.sel=[]; NAV.render(''); } };
 ACTS.obskip = () => { S.onboarded = true; save(); NAV.go('home', {}, {reset:1}); };
 phone.addEventListener('submit', e => { const f = e.target.closest('[data-ob]'); if(!f) return; e.preventDefault(); if(ob.busy) return;
   const v = f.m.value.trim(); const st = STEPS[ob.step];
@@ -124,21 +187,51 @@ phone.addEventListener('submit', e => { const f = e.target.closest('[data-ob]');
 /* ---- picking the friend ---- */
 function prefs(){ const a = (ob && ob.ans) || {}; const p = S.prefs || {};
   return {why:a.why?.length?a.why:p.why||['Work solo','Take calls'], must:a.must?.length?a.must:p.must||['Wifi','Outlets','Sunlight'], noise:a.noise||p.noise||'Soft buzz',
-    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||[S.demo?'Columbus Circle':'Chelsea'], loc:S.location?'While using the app':'Off'}; }
-function pickFriend(){ const p = prefs(), w = p.why.join(' ');
-  if(/Work|calls/.test(w)) return 'spot'; if(/Read/.test(w)) return 'sipper'; if(/Meet/.test(w)) return 'social';
-  if(p.must.includes('Snacks')) return 'sweet'; if(/Coffee to go/.test(w)) return 'pastry'; return 'spot'; }
+    vibe:a.vibe||p.vibe||'Warm & cozy', hoods:a.hoods?.length?a.hoods:p.hoods||[S.demo?'Columbus Circle':'Chelsea'], loc:S.location?'While using the app':'Off',
+    words: ob ? myWords() : p.words || []}; }
+// Short versions of what they typed (not the greeting or the location answer), for the notebook and Spot's chat.
+function myWords(){ return ['why','must','noise','vibe','hoods'].filter(k => ob.notes[k]).map(k => ob.words[k] || (ob.notes[k].length > 40 ? ob.notes[k].slice(0,38)+'…' : ob.notes[k])).slice(0,4); }
+// The friend is chosen from ALL answers. Hopper's AI decides when it's available (weighing what people typed);
+// otherwise a points system over every answer decides, so it still changes with each audience.
+function pickFriendLocal(){ const p = prefs(), w = p.why, m = p.must, words = Object.values((ob && ob.notes) || {}).join(' ');
+  const pts = {spot:0, sipper:0, social:0, sweet:0, pastry:0}, add = (k, n) => pts[k] += n;
+  if(w.includes('Work solo')) add('spot',3); if(w.includes('Take calls')) add('spot',3); if(w.includes('Read & relax')) add('sipper',3);
+  if(w.includes('Meet people')) add('social',3); if(w.includes('Coffee to go')) add('pastry',3);
+  if(m.includes('Wifi')) add('spot',1); if(m.includes('Outlets')) add('spot',1); if(m.includes('Big tables')) add('social',1.5);
+  if(m.includes('Snacks')) add('sweet',2.5); if(m.includes('Sunlight')) add('sipper',1);
+  if(p.noise==='Library quiet'){ add('sipper',1.5); add('spot',0.5); } if(p.noise==='Lively is fine'){ add('social',1.5); add('pastry',0.5); }
+  if(p.vibe==='Warm & cozy') add('sipper',1); if(p.vibe==='Quirky & arty') add('social',1); if(p.vibe==='Bright & airy') add('pastry',0.5); if(p.vibe==='Green & leafy') add('sipper',0.5);
+  if(/pastr|cake|croissant|sweet|dessert|cookie|treat|doughnut|donut|chocolate/i.test(words)) add('sweet',3);
+  if(/book|read|novel|journal|slow|linger/i.test(words)) add('sipper',2);
+  if(/friend|date|group|people/i.test(words)) add('social',2);
+  if(/work|laptop|study|call|deadline/i.test(words)) add('spot',2);
+  return Object.keys(pts).sort((a,b) => pts[b]-pts[a])[0]; }
+function pickFriend(){ return (ob && ob.friendAI && ob.friendAI.friend) || pickFriendLocal(); }
+function startFriend(){
+  const seq = ob.fseq = (ob.fseq||0) + 1, p = prefs(), h0 = S.hood;
+  setHood(p.hoods); const c = firstPick(p); S.hood = h0;
+  ob.friendCafe = c.id; ob.friendAI = null;
+  ob.friendP = hopCall({kind:'friend', answers:{why:p.why, must:p.must, noise:p.noise, vibe:p.vibe}, notes:ob.notes,
+      cafe:{id:c.id, name:c.name, about:c.desc, knownFor:c.knownFor, seating:c.seats, noise:c.noise, wifi:c.wifi, food:c.food}}, 8000)
+    .then(j => { if(ob && ob.fseq===seq && j && j.friend) ob.friendAI = j; return j; });
+}
+// Personal lines for the reveal, with simple fallbacks built from their answers.
+function friendLines(k){ const a = (ob && ob.friendAI && ob.friendAI.friend===k) ? ob.friendAI : null, p = prefs();
+  const lw = x => x.toLowerCase().replace(' & ',' and ');
+  return {hello: a?.hello || "...hi! I've been looking for you.",
+    because: a?.because || `You said ${p.why.map(lw).join(' and ')}, and you can't go without ${p.must.slice(0,2).map(lw).join(' or ')}.`,
+    cafeLine: a?.cafeLine || '', cafe: ob ? ob.friendCafe : ''}; }
 
 SCREENS.ob9 = () => {
-  const k = pickFriend(), f = FRIENDS[k], p = prefs();
+  const k = pickFriend(), f = FRIENDS[k], p = prefs(), fl = friendLines(k);
   if(!S.friendName || S.companionPicked!==k){ S.friendName = f.name; S.companionPicked = k; }
-  const chips = [p.noise==='Library quiet'?'Quiet corners':p.noise==='Lively is fine'?'Lively rooms':'Quiet corners', p.vibe==='Warm & cozy'?'Warm light':p.vibe==='Bright & airy'?'Big windows':p.vibe==='Green & leafy'?'Plants':'Art walls', p.noise.replace(' is fine','')];
+  const chips = [p.why[0]||'Work solo', p.vibe==='Warm & cozy'?'Warm light':p.vibe==='Bright & airy'?'Big windows':p.vibe==='Green & leafy'?'Plants':'Art walls', p.noise.replace(' is fine','')];
   return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
   <main class="body stack" style="padding:0 24px 110px;align-items:center;position:relative;z-index:2">
     <div class="row" style="width:100%;gap:16px">${'<button class="ib sk" data-back aria-label="Back">'+gl('back','back')+'</button>'}<span class="signboard sk">IT'S A FRIEND!</span></div>
-    <div class="bubble sk" style="align-self:flex-start;margin-top:12px;border-radius:20px">...hi! I've been looking for you.</div>
+    <div class="bubble sk" style="align-self:flex-start;margin-top:12px;border-radius:20px">${esc(fl.hello)}</div>
     <div class="reveal"><img src="a/mascot-${k}.svg" alt="${f.title}"><img class="s1" src="a/d-sparkle.svg" alt=""><img class="s2" src="a/d-sparkle.svg" alt=""><img class="s3" src="a/g-heart.svg" alt=""></div>
-    <div class="found sk stitch"><div class="eyebrow" style="font-size:var(--t-caption)">You found</div><h2 class="h1" style="font-size:var(--t-display)">${f.title}</h2><p>${f.d}</p>
+    <div class="found sk stitch"><div class="eyebrow" style="font-size:var(--t-caption)">You found</div><h2 class="h1" style="font-size:var(--t-display)">${f.title}</h2><p>${f.d}</p><p class="because">${esc(fl.because)}</p>
       <div class="chips" style="justify-content:center">${chips.map(c=>`<span class="chip sk on sm2">${c}</span>`).join('')}</div></div>
     <div class="namef sk"><b>Name your friend</b><label class="nmi sk"><input id="fname" value="${esc(S.friendName)}" maxlength="14" aria-label="Friend's name"><button type="button" class="chip sk sm2" data-act="surprise"><img src="a/d-sparkle.svg" alt="" style="width:14px">Surprise me</button></label></div>
   </main>
@@ -146,18 +239,18 @@ SCREENS.ob9 = () => {
 };
 phone.addEventListener('input', e => { if(e.target.id==='fname'){ S.friendName = e.target.value.trim() || FRIENDS[pickFriend()].name; const b=document.querySelector('#hibtn .lb'); if(b) b.textContent = `Hi, ${S.friendName}!`; } });
 ACTS.surprise = () => { const n = NAMES.filter(x=>x!==S.friendName); S.friendName = n[Math.floor(Math.random()*n.length)]; NAV.render(''); };
-ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); setHood(S.prefs.hoods); save(); NAV.go('ob10'); };
+ACTS.hifriend = () => { const k = pickFriend(); S.companion = k; S.personality = FRIENDS[k].pers; S.prefs = prefs(); S.hopper = friendLines(k); setHood(S.prefs.hoods); save(); NAV.go('ob10'); };
 function setHood(hs){ if(S.demo) S.hood = hs.length===1 && hs[0]==='Chelsea' ? 'chelsea' : 'columbus'; else if(hs.includes('Columbus Circle') && !hs.includes('Chelsea')) S.hood='columbus'; else S.hood='chelsea'; }
 
 SCREENS.ob10 = () => {
   const p = S.prefs || prefs(), nm = S.friendName || 'Spot';
-  const rows = [['why',p.why],['must',p.must],['noise',[p.noise]],['vibe',[p.vibe]],['hoods',p.hoods],['loc',[S.location?'While using the app':'Off']]];
+  const rows = [...(p.words?.length?[['words',p.words]]:[]),['why',p.why],['must',p.must],['noise',[p.noise]],['vibe',[p.vibe]],['hoods',p.hoods],['loc',[S.location?'While using the app':'Off']]];
   return `<div class="obbg" style="background-image:url(a/scene-clearing.jpg)"></div>${sbar()}
   <main class="body stack g12" style="padding:0 24px 110px;position:relative;z-index:2">
     <div class="msg-row"><button class="ib sk" data-back aria-label="Back" style="position:absolute;left:0;top:0;z-index:5">${gl('back','back')}</button><img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:60px;height:62px;margin-left:8px;flex:none"><div class="bubble sk" style="border-radius:20px">I wrote down everything you love. Check it over!</div></div>
     <div class="notebook sk"><div class="rings">${'<i></i>'.repeat(14)}</div>
       <h2 class="h2" style="font-size:var(--t-heading)">${esc(nm)}’s notes about you</h2><span class="cap">Tap any line to change it</span>
-      ${rows.map(([k,v])=>`<div class="nline"><div class="between"><b>${PW[k]}</b><button class="cap" data-act="editpref" data-k="${k}" style="font:600 var(--t-micro) var(--fd)">edit</button></div><div class="chips">${v.map(x=>`<span class="chip sk on sm2">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>
+      ${rows.map(([k,v])=>`<div class="nline"><div class="between"><b>${PW[k]}</b>${k==='words'?'':`<button class="cap" data-act="editpref" data-k="${k}" style="font:600 var(--t-micro) var(--fd)">edit</button>`}</div><div class="chips">${v.map(x=>`<span class="chip sk on sm2">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>
   </main>
   <div class="sticky">${btn('Save my preferences','check','data-act="savepref"')}</div>`;
 };
@@ -185,7 +278,7 @@ SCREENS.ob11 = () => {
   <main class="body stack g14" style="padding:0 24px 160px;position:relative;z-index:2">
     <div class="row"><button class="ib sk" data-back aria-label="Back">${gl('back','back')}</button></div>
     <img src="a/mascot-${S.companion||'spot'}.svg" alt="" style="width:70px;height:72px;margin:-8px 0 -6px 4px">
-    <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>I sniffed out a spot in ${esc(c.area)} you might love: ${esc(c.desc.replace(/\.$/,''))}!<i class="tri"></i></div>
+    <div class="dlg sk stitch"><span class="nameplt sk">${esc(nm)}</span>${S.hopper?.cafeLine && S.hopper.cafe===c.id ? esc(S.hopper.cafeLine) : `I sniffed out a spot in ${esc(c.area)} you might love: ${esc(c.desc.replace(/\.$/,''))}!`}<i class="tri"></i></div>
     <div style="text-align:center;margin-top:6px"><span class="signboard sk" style="font-size:var(--t-body)">${esc(nm.toUpperCase())}’S FIRST PICK</span></div>
     ${window.UI.ccard(c,0,{go:'cafe',pill:window.UI_OPEN.openPill(c)})}
     <div style="text-align:center"><span class="mpill sk"><img src="a/d-sparkle.svg" alt="" style="width:14px">Matches: ${esc(m)}</span></div>

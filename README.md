@@ -28,6 +28,8 @@ Open **`https://YOUR-SITE/?demo`** (add `&name=Alex` to greet someone by name). 
 
 **Flow 1: Onboarding (audience picks).** Hopper asks why you visit, must-haves, noise and vibe; pick **Columbus Circle** on the forest map. Your café friend is revealed, then a first pick that's open right now.
 
+**Hopper listens when you type.** Taps stay instant and scripted. If you *type* an answer instead, Hopper's AI reacts to what was actually said (one short line), turns it into the right options, and saves it under "In your words" in the notebook. The café friend is decided from **all** the answers, with typed words counting most, and the reveal says why ("You said…"). If the AI takes longer than about 5 seconds or is down, Hopper uses his scripted line and keyword matching, so the demo never stalls. Hopper has his own limit (`HOPPER_LIMIT_PER_HOUR`, default 200), separate from Spot's.
+
 **Flow 2: Ask Spot (audience picks).** On Home, tap the chat bar ("Where to tonight?").
 
 | They pick | Then | Spot suggests |

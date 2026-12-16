@@ -31,10 +31,10 @@ Reply ONLY with JSON in this shape:
 function clientId(req){
   return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'anon').split(',')[0].trim();
 }
-function limited(id){
+function limited(id, max = LIMIT_PER_HOUR){
   const now = Date.now(), list = (hits.get(id) || []).filter(t => now - t < 3600e3);
   list.push(now); hits.set(id, list);
-  return list.length > LIMIT_PER_HOUR;
+  return list.length > max;
 }
 const clip = (s, n) => String(s ?? '').slice(0, n);
 
@@ -51,19 +51,19 @@ async function ask(model, body, ms){
 // Newer Gemini models "think" before answering, and thinking counts toward the output limit.
 // Ask for minimal thinking (fast) (Spot's replies are short); if a model rejects that setting, retry without it.
 // Every call has a time limit, and on timeouts, quota (429) or unknown models we move to the next model.
-async function generate(body, log = []){
+async function generate(body, log = [], budget = TOTAL_BUDGET_MS, callMs = CALL_TIMEOUT_MS){
   const t0 = Date.now();
   let last = {status:0, reason:'no model tried', model:''};
   for(const model of MODELS){
     for(const withThinking of [true, false]){
-      const left = TOTAL_BUDGET_MS - (Date.now() - t0);
-      if(left < 2000) return {ok:false, ...last, reason:(last.reason + ' | ran out of time').trim(), log};
+      const left = budget - (Date.now() - t0);
+      if(left < Math.min(2000, budget / 3)) return {ok:false, ...last, reason:(last.reason + ' | ran out of time').trim(), log};
       const b = structuredClone(body);
       b.generationConfig = b.generationConfig || {};
       if(withThinking) b.generationConfig.thinkingConfig = {thinkingLevel:'minimal'};
       const t = Date.now();
       let r;
-      try{ r = await ask(model, b, Math.min(CALL_TIMEOUT_MS, left)); }
+      try{ r = await ask(model, b, Math.min(callMs, left)); }
       catch(e){
         last = {status:0, model, reason: e.name === 'AbortError' ? 'timed out' : String(e.message || e)};
         log.push({model, thinking:withThinking, status:0, ms:Date.now()-t, reason:last.reason});
@@ -91,6 +91,57 @@ async function generate(body, log = []){
   return {ok:false, ...last, log};
 }
 
+
+/* ---------- Hopper: the onboarding guide (frog) ----------
+   Two kinds of calls, both short and strictly checked:
+   kind "step":   react to what the user typed at one onboarding question and map it to that question's options
+   kind "friend": choose the user's café friend from all their answers and write a few personal lines */
+const HOPPER_LIMIT_PER_HOUR = Number(process.env.HOPPER_LIMIT_PER_HOUR || 200);
+const HOPPER = `You are Hopper, a cheerful little frog who guides people through a storybook forest to find their "café friend" in a cozy NYC café-finder app. The forest is a metaphor; the questions are about how they use cafés.
+Voice: warm, playful, a little whimsical, forest-flavored but clear. No emoji, no markdown, no lists.
+Hard rules:
+- Every line you write is at most 22 words. React to the SPECIFIC thing they said (echo a detail), never generic praise.
+- Never invent facts about real cafés. Never mention prices, hours or addresses.
+- If what they typed is rude, off-topic, nonsense, or about something sensitive, don't repeat it: give a light, kind deflection and gently steer back to cafés.
+- Never ask a question in your reaction; the app asks the next question itself.
+- Only use option strings exactly as given.`;
+const FRIEND_INFO = {
+  spot:'The Locked-in Regular: works or studies at cafés, takes calls, needs wifi/outlets, treats cafés like an office.',
+  sipper:'The Slow Sipper: reads, relaxes, journals, lingers in a quiet corner, no rush.',
+  social:'The Social Regular: meets friends, dates, groups; cafés are where their people are.',
+  sweet:'The Sweet Tooth: pastries, cakes, treats come first; judges a café by its bakery case.',
+  pastry:'The Pure Pastry: quick coffee to go, in and out, the walk is part of the ritual.',
+};
+async function hopper(b, res){
+  const kind = b.kind === 'friend' ? 'friend' : 'step';
+  const answers = clip(JSON.stringify(b.answers || {}), 1200), notes = clip(JSON.stringify(b.notes || {}), 1200);
+  let task, check;
+  if(kind === 'step'){
+    const options = (Array.isArray(b.options) ? b.options : []).map(o => clip(o, 40)).slice(0, 8);
+    task = `They are at the question: "${clip(b.question, 160)}" (topic: ${clip(b.key, 20) || 'greeting'}).
+Options for this question: ${JSON.stringify(options)}${b.single ? ' (choose at most one)' : ' (choose any that fit)'}.
+Their answers so far: ${answers}.
+They typed: "${clip(b.text, 300)}".
+Return JSON: {"reply": "your one-line reaction to exactly what they typed", "picks": [options that match what they typed, using the exact strings, or [] if none fit], "note": "what they said, rephrased in max 8 words, second person (e.g. 'you take calls every afternoon'), or '' if off-topic"}`;
+    check = o => ({reply: clip(o.reply, 180), note: clip(o.note, 70),
+      picks: (Array.isArray(o.picks) ? o.picks : []).filter(x => options.includes(x)).slice(0, b.single ? 1 : 8)});
+  } else {
+    const cafe = b.cafe && typeof b.cafe === 'object' ? clip(JSON.stringify(b.cafe), 600) : '';
+    task = `Their answers (taps): ${answers}.
+Things they typed in their own words: ${notes}.
+Friends to choose from: ${JSON.stringify(FRIEND_INFO)}.
+Choose the ONE friend that best fits the whole picture (weigh their own words most). ${cafe ? `Their first café pick will be: ${cafe}.` : ''}
+Return JSON: {"friend": "spot|sipper|social|sweet|pastry", "hello": "the friend's first words to them, in the friend's own voice, referencing something they said (max 16 words)", "because": "one sentence, second person, on why this friend fits them, quoting or echoing their words (max 22 words)", "cafeLine": "${cafe ? "one sentence linking what they said to the café pick, using only the café facts given (max 22 words)" : ''}"}`;
+    check = o => ({friend: FRIEND_INFO[o.friend] ? o.friend : '', hello: clip(o.hello, 140), because: clip(o.because, 180), cafeLine: cafe ? clip(o.cafeLine, 180) : ''});
+  }
+  const body = {systemInstruction:{parts:[{text:HOPPER}]}, contents:[{role:'user', parts:[{text:task}]}],
+    generationConfig:{responseMimeType:'application/json', maxOutputTokens:1024, temperature:0.9}};
+  const g = await generate(body, [], kind === 'step' ? 6000 : 9000, kind === 'step' ? 4500 : 7000);
+  if(!g.ok) return res.status(502).json({error:'upstream', status:g.status, model:g.model});
+  let o; try{ o = JSON.parse(g.text.replace(/^```json|```$/g,'').trim()); }catch{ return res.status(502).json({error:'bad_json'}); }
+  return res.status(200).json(check(o || {}));
+}
+
 export default async function handler(req, res){
   if(req.method === 'GET'){
     // /api/spot          -> is the key set?
@@ -105,9 +156,12 @@ export default async function handler(req, res){
   }
   if(req.method !== 'POST') return res.status(405).json({error:'POST only'});
   if(!process.env.GEMINI_API_KEY) return res.status(503).json({error:'no_key'});
-  if(limited(clientId(req))) return res.status(429).json({error:'limit'});
-
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  if(b.mode === 'hopper'){
+    if(limited(clientId(req) + ':hopper', HOPPER_LIMIT_PER_HOUR)) return res.status(429).json({error:'limit'});
+    try{ return await hopper(b, res); }catch(e){ console.error(e); return res.status(500).json({error:'server'}); }
+  }
+  if(limited(clientId(req))) return res.status(429).json({error:'limit'});
   const history = (Array.isArray(b.history) ? b.history : []).slice(-14)
     .map(m => ({role: m.u ? 'user' : 'model', parts:[{text: clip(m.t, 500)}]}))
     .filter(m => m.parts[0].text);
