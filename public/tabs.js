@@ -4,40 +4,74 @@ const SCREENS = window.SCREENS, ACTS = window.ACTS, NAV = window.NAV, S = window
 const phone = document.getElementById('phone');
 
 /* ================= PASSPORT ================= */
+// A booklet: an ID page (your café friend is the photo) and "Visas" pages where each café's ink stamp lands.
+const hashN = s => { let h = 11; for(const ch of String(s)) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h; };
+const mrz = (s, len) => (s.toUpperCase().normalize('NFD').replace(/[^A-Z0-9]+/g, '<') + '<'.repeat(len)).slice(0, len);
+function idPage(){
+  if(!S.issued){ S.issued = window.NOW().toISOString(); save(); }
+  const k = S.companion || 'spot', no = 'CP' + String(hashN(S.name + S.issued) % 9000000 + 1000000);
+  const iss = window.STAMPS.dateLabel(S.issued), d = new Date(S.issued), yymmdd = String(d.getFullYear()).slice(2) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  return `<section class="pp-id sk">
+    <div class="pp-top"><span>CAFÉ PASSPORT</span><span>NEW YORK CITY</span></div>
+    <div class="pp-main"><div class="pp-photo"><img src="a/mascot-${k}.svg" alt=""></div>
+      <dl class="pp-fields"><div><dt>Name</dt><dd>${esc(S.name)}</dd></div><div><dt>Café type</dt><dd>${esc(S.personality || 'Locked-in Regular')}</dd></div>
+        <div><dt>Home turf</dt><dd>${esc(window.HOODS[S.hood].name)}</dd></div><div class="two"><div><dt>Issued</dt><dd>${iss}</dd></div><div><dt>No.</dt><dd>${no}</dd></div></div></dl></div>
+    <div class="pp-mrz">${mrz('P<NYC' + S.name.replace(/\s+/g,'<') + '<<CAFE<FRIEND', 36)}<br>${mrz(no + '<' + yymmdd + 'NYC' + (S.companion||'spot'), 36)}</div>
+  </section>`;
+}
 SCREENS.passport = () => {
-  const hs = Object.keys(window.HOODS);
-  const pages = hs.map(h => { const v = hoodCafes(h).filter(c => S.visited.includes(c.id)); return [h, window.HOODS[h].name, v.map(c=>c.icon), ['#FBEBC0','#E3EDCB'][hs.indexOf(h)%2], v.length>=4]; });
-  const stamps = S.visited.length, met = pages.filter(x=>x[4]).length;
-  return `${sbar()}<header class="hdr" style="padding-top:8px"><div class="t"><h1 class="h1" style="font-size:var(--t-display)">Café Passport</h1><div class="cap">Your NYC café journey</div></div>${ic('passport')}</header>
-  <main class="body stack g14">
-    <div class="pstats">${[[stamps,'stamps','#FBEBC0'],[pages.filter(x=>x[2].length).length,'neighborhoods','#E3EDCB'],[met,'friends met','#F6D3CF']].map(([n,l,b])=>`<div class="pst sk" style="background:${b}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
-    <h2 class="h2">Neighborhood friends</h2>
-    <div class="friends" style="justify-content:flex-start;gap:28px">${pages.map(([h,name,,,done])=>
-      `<div class="fr">${done?`<span class="fm"><img src="a/mascot-${window.HOODS[h].friend}.svg" alt=""><img class="fs" src="a/d-sparkle.svg" alt=""></span>`:'<span class="fm q">?</span>'}<span>${esc(name)}</span></div>`).join('')}
-      <div class="fr"><span class="fm q" style="opacity:.5">+</span><span>More soon</span></div></div>
-    ${pages.map(([h,name,st,bg,done])=>{ const left = Math.max(0,4-st.length); return `<div class="hpage"><span class="htag sk">${ic('map','s28')}${esc(name)}</span>
-      <div class="hp sk stitch" style="background:${st.length?bg:'#FFF8EB'}">
-        <div class="hs">${[0,1,2,3].map(i=>st[i]?`<span class="ring sk sm">${ic(st[i],'s28')}</span>`:'<span class="ring empty sm"></span>').join('')}</div>
-        <div class="hr">${done?'<span class="fmet sk">Friend met!</span><span class="cap">All 4 stamps</span>':`<b>${st.length} / 4</b><span class="cap">${left} to go</span>`}</div></div></div>`}).join('')}
-    <p class="cap" style="text-align:center">Check in at a café and leave a review to earn its stamp.</p>
+  const h = S.hood, visited = S.visited.filter(id => C[id]);
+  const ordered = visited.slice().sort((a,b) => (S.stampAt[a]||'').localeCompare(S.stampAt[b]||''));
+  const pages = []; for(let i = 0; i < Math.max(1, Math.ceil((ordered.length + 1) / 6)); i++) pages.push(ordered.slice(i*6, i*6+6));
+  const near = hoodCafes(h).filter(c => visited.includes(c.id)).length, friendMet = near >= 4;
+  return `${sbar()}<header class="hdr" style="padding-top:8px"><div class="t"><h1 class="h1" style="font-size:var(--t-display)">Café Passport</h1><div class="cap">${visited.length ? `${visited.length} stamp${visited.length===1?'':'s'} collected` : 'Your NYC café journey'}</div></div>${ic('passport')}</header>
+  <main class="body stack g14" style="padding-bottom:110px">
+    ${idPage()}
+    <div class="pp-friend sk">${friendMet ? `<img src="a/mascot-${window.HOODS[h].friend}.svg" alt="">` : '<span class="fm q">?</span>'}
+      <div style="flex:1"><b>${friendMet ? `You met your ${esc(window.HOODS[h].name)} friend!` : `${4-near} more stamp${4-near===1?'':'s'} to meet your neighborhood friend`}</b>
+      <div class="prog sk"><i style="width:${Math.min(4,near)/4*100}%"></i></div></div></div>
+    ${pages.map((pg, i) => `<section class="visa sk"><div class="visa-h"><span>VISAS</span><span>· ${i+2} ·</span></div>
+      <div class="visa-grid">${Array.from({length:6}, (_, j) => { const id = pg[j];
+        return id ? `<button class="vslot" data-go="cafe" data-p='${P({id})}' style="--dx:${(hashN(id)%13)-6}px;--dy:${(hashN(id+'y')%11)-5}px">${window.STAMPS.stampSVG(C[id], S.stampAt[id], {size:118})}</button>`
+          : `<span class="vslot empty"><i></i></span>`; }).join('')}</div>
+      ${i === pages.length-1 ? `<p class="visa-hint">Check in at a café and leave a review to earn its stamp.</p>` : ''}</section>`).join('')}
   </main>${buddy('passport')}${dock('passport')}`;
 };
 
+/* ================= PROFILE ================= */
 SCREENS.me = () => {
   const spots = Object.keys(S.saved).filter(k=>S.saved[k] && C[k]);
+  const revs = Object.keys(S.reviews || {}).filter(id => C[id]).sort((a,b) => (S.reviews[b].at||'').localeCompare(S.reviews[a].at||''));
+  const stamps = S.visited.filter(id => C[id]), recent = stamps.slice(-3).reverse(), pf = S.prefs || {};
+  const likes = [...(pf.why||[]), ...(pf.must||[]), ...(pf.noises||[pf.noise]).filter(Boolean), ...(pf.vibes||[pf.vibe]).filter(Boolean)].slice(0, 9);
   return `${sbar()}<header class="hdr" style="justify-content:flex-end"><button class="ib sk" data-go="settings" aria-label="Settings"><svg width="22" height="6" viewBox="0 0 22 6" fill="var(--cocoa)"><circle cx="3" cy="3" r="2.6"/><circle cx="11" cy="3" r="2.6"/><circle cx="19" cy="3" r="2.6"/></svg></button></header>
-  <main class="body stack g12" style="align-items:center;text-align:center;padding-top:0">
-    <div class="meav">${mascot('')}<img class="s1" src="a/d-sparkle.svg" alt=""><img class="h1i" src="a/g-heart.svg" alt=""></div>
-    <h1 class="h1" style="font-size:var(--t-display)">${esc(S.name)}</h1>
-    <div class="cap" style="margin-top:-8px">${S.visited.length} review${S.visited.length===1?'':'s'} · ${S.visited.length} stamp${S.visited.length===1?'':'s'} · exploring ${esc(window.HOODS[S.hood].name)}</div>
+  <main class="body stack g14" style="padding-top:0;padding-bottom:110px">
+    <div class="me-top"><div class="meav">${mascot('')}<img class="s1" src="a/d-sparkle.svg" alt=""><img class="h1i" src="a/g-heart.svg" alt=""></div>
+      <div><h1 class="h1" style="font-size:var(--t-display)">${esc(S.name)}</h1><span class="me-type">${esc(S.personality||'Locked-in Regular')}</span>
+      <span class="cap" style="display:block;margin-top:4px">Exploring ${esc(window.HOODS[S.hood].name)} with ${esc(S.friendName||'Spot')}</span></div></div>
+    <div class="me-stats">${[[revs.length,'Reviews','reviews'],[stamps.length,'Stamps','passport'],[spots.length,'Saved','saved']].map(([n,l,t])=>
+      `<button class="sk" ${t==='passport'?'data-tab="passport"':`data-act="mescroll" data-t="${t}"`}><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+
+    <div class="between" id="me-reviews"><h2 class="h2">My reviews</h2>${revs.length?`<span class="cap">Newest first</span>`:''}</div>
+    ${revs.length ? `<div class="stack g10">${revs.map(id => window.UI.reviewCard(id, {cafe:1, link:1})).join('')}</div>`
+      : `<div class="card sk me-empty">${ic('face-good','s36')}<span class="cap">No reviews yet. Check in at a café and your review will show up here.</span></div>`}
+
+    ${recent.length ? `<div class="between"><h2 class="h2">Recent stamps</h2><button class="link" data-tab="passport">Passport</button></div>
+      <div class="me-stamps">${recent.map(id => `<button data-go="cafe" data-p='${P({id})}'>${window.STAMPS.stampSVG(C[id], S.stampAt[id], {size:96})}</button>`).join('')}</div>` : ''}
+
+    <div class="between" id="me-saved"><h2 class="h2">My Spots</h2><span class="link">${spots.length} saved</span></div>
+    ${spots.length?`<div class="hscroll" style="width:calc(100% + 48px)">${spots.map(k=>`<button class="spot sk" data-go="cafe" data-p='${P({id:k})}'><span class="sph">${C[k].photo?`<span class="photo" style="width:100%;height:100%;background:url('${esc(C[k].photo)}') center/cover"></span>`:ic(C[k].icon,'s40')}</span><span class="shb">${ic('g-heart','s18')}</span><b>${esc(C[k].short)}</b><span class="cap">${esc(C[k].area)}</span></button>`).join('')}</div>`
+      :`<div class="card sk" style="width:100%"><span class="cap">Tap the heart on any café to save it here.</span></div>`}
+
+    ${likes.length ? `<div class="between"><h2 class="h2">What I look for</h2><button class="link" data-go="ob10">Edit</button></div>
+      <div class="chips">${likes.map(x=>`<span class="chip sk sm2 static">${esc(x)}</span>`).join('')}</div>` : ''}
+
     <div class="pers sk stitch">${ic('moon','s54')}<div style="text-align:left"><div class="eyebrow" style="font-size:var(--t-caption)">Your café personality</div>
       <b class="h1" style="font-size:var(--t-heading)">${S.personality||'Locked-in Regular'}</b><p class="cap" style="margin:4px 0 8px">Based on what you told ${esc(S.friendName||'Spot')} in the forest</p>
       <button class="chip sk sm2" data-act="share">Share</button></div></div>
-    <div class="between" style="width:100%;margin-top:6px"><h2 class="h2">My Spots</h2><span class="link">${spots.length} saved</span></div>
-    ${spots.length?`<div class="hscroll" style="width:calc(100% + 48px)">${spots.map(k=>`<button class="spot sk" data-go="cafe" data-p='${P({id:k})}'><span class="sph">${ic(C[k].icon,'s40')}</span><span class="shb">${ic('g-heart','s18')}</span><b>${esc(C[k].short)}</b><span class="cap">${esc(C[k].area)}</span></button>`).join('')}</div>`
-      :`<div class="card sk" style="width:100%"><span class="cap">Tap the heart on any café to save it here.</span></div>`}
   </main>${buddy('home')}${dock('me')}`;
 };
+ACTS.mescroll = (t) => { const el = document.getElementById('me-' + t.dataset.t); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); };
 ACTS.share = () => toast('Card copied, ready to share');
 
 SCREENS.settings = () => `${sbar()}<header class="hdr">${backBtn()}<h1 class="h2" style="flex:1;text-align:center;margin-right:44px">Settings</h1></header>

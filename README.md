@@ -57,6 +57,8 @@ Open **`https://YOUR-SITE/?demo`**. Hopper asks for a name during onboarding (`&
 | Something sweet | Doughnuts | Angelina Bakery (bomboloni) |
 | Something sweet | Chocolate | Breads Bakery (chocolate babka; $5 cheesecakes in the last hour) |
 
+**Passport and profile.** Posting a review saves it (newest first) to **Me → My reviews** and to the café's **Reviews** tab ("Your review"), and inks that café's stamp. The passport is a booklet: an ID page (your café friend is the photo; name, café type, issue date and the coded lines at the bottom) and "Visas" pages with one ink stamp per café (`public/stamps.js` draws them; shape, ink color and tilt are fixed per café). Everything is kept in the browser; `?demo` starts fresh on each load.
+
 After the pick: **Open right now?**, **What should I order?**, **Show on map**, **Take me there** (→ check in → review → stamp earned), or **Plan something else** to run it again with a new volunteer. Taps are always scripted; anything you *type* goes to the live AI (Gemini), which now avoids cafés that are closed.
 
 ## Deploy on Vercel (one time)

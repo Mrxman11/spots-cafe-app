@@ -24,6 +24,8 @@ const QS = new URLSearchParams(location.search);
 if(QS.has('demo')){ try{ localStorage.removeItem('cafe-proto'); }catch(e){} Object.assign(S, {demo:true, hood:'columbus', name:(QS.get('name')||'friend').slice(0,14)}); }
 else try{ const s = JSON.parse(localStorage.getItem('cafe-proto')||'null'); if(s) S = Object.assign(S, s); }catch(e){}
 if(!window.HOODS[S.hood]) S.hood = Object.keys(window.HOODS)[0];   // older saved data may point at an area that's gone
+S.reviews = S.reviews || {};   // posted reviews: {cafeId: {face, wifi, noise, outlets, check, note, at}}
+S.stampAt = S.stampAt || {};   // when each café's stamp was earned
 const save = () => { try{ localStorage.setItem('cafe-proto', JSON.stringify(S)); }catch(e){} };
 window.S = S;
 
@@ -44,7 +46,20 @@ const ccard = (c, rank, o={}) => `<button class="ccard sk" data-go="${o.go||'caf
   <span class="info"><span class="nm">${esc(c.name)}</span><span class="cap">${esc(c.cross.replace(/^(at|between) /,''))} · ${c.walk} min</span>
   <span class="ds">${esc(o.line||c.desc)}</span><span style="padding:4px 0 3px">${pill(o.pill?o.pill[0]:c.pill.t, o.pill?o.pill[1]:c.pill.i)}</span></span></button>`;
 const toast = (t) => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; phone.appendChild(d); setTimeout(()=>d.remove(),1800); };
-window.UI = {esc, ic, gl, P, sbar, mascot, backBtn, dock, buddy, pill, btn, ccard, photoBox, toast, save, C};
+/* A posted review, shown on the profile and on the café's Reviews tab. */
+const FACE_LABEL = {'face-meh':'Meh','face-okay':'Okay','face-good':'Good','face-love':'Loved it'};
+function whenLabel(iso){ const d = new Date(iso), now = window.NOW(), day = 864e5, t = d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const dd = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / day);
+  return dd <= 0 ? `Today · ${t}` : dd === 1 ? `Yesterday · ${t}` : d.toLocaleDateString('en-US',{month:'short', day:'numeric'}); }
+function reviewCard(id, opt = {}){ const r = S.reviews[id], c = C[id]; if(!r || !c) return '';
+  const tags = [r.wifi && `Wifi: ${r.wifi.toLowerCase()}`, r.noise && r.noise, r.outlets && (r.outlets==='None' ? 'No outlets' : `${r.outlets} outlets`), r.check && r.check!=='Not sure' && `Easy seat: ${r.check.toLowerCase()}`].filter(Boolean);
+  return `<${opt.link?'button':'div'} class="myrev sk" ${opt.link?`data-go="cafe" data-p='${P({id, tab:'reviews'})}'`:''}>
+    <div class="mr-top">${opt.cafe ? photoBox(c, 52) : ''}<div class="mr-who">${opt.cafe ? `<b>${esc(c.short)}</b>` : `<b>${esc(S.name)}</b>`}<span class="cap">${esc(whenLabel(r.at))}</span></div>
+      <span class="mr-face">${ic(r.face,'s36')}<span>${FACE_LABEL[r.face]||''}</span></span></div>
+    <div class="mr-tags"><span class="mr-ver">${ic('star')}Verified visit</span>${tags.map(t=>`<span class="mr-tag">${esc(t)}</span>`).join('')}</div>
+    ${r.note ? `<p class="mr-note">“${esc(r.note)}”</p>` : ''}
+  </${opt.link?'button':'div'}>`; }
+window.UI = {esc, ic, gl, P, sbar, mascot, backBtn, dock, buddy, pill, btn, ccard, photoBox, toast, save, C, reviewCard, whenLabel};
 
 /* ================= router ================= */
 const phone = document.getElementById('phone');
@@ -434,9 +449,9 @@ const DRAWER = {
       <div class="vcard"><div class="vh">${ic('moon','s18')}NOISE</div><b>${c.noise==='unknown'?'Not sure yet':cap1(c.noise)}</b></div>
       <div class="vcard"><div class="vh">${ic('laptop','s18')}LAPTOPS</div><b>${LAB(c.laptops)}</b></div>
       <div class="vcard"><div class="vh">${ic('sun','s18')}OUTSIDE</div><b>${c.outdoor?'Has outdoor seats':'Inside only'}</b></div></div>`,
-  reviews: c => `<div class="vcard" style="align-items:center;text-align:center;padding:18px">${ic('face-good','s54')}<b class="h2">No verified reviews yet</b>
+  reviews: c => `${S.reviews[c.id] ? `<h3 class="flab" style="margin-top:0">Your review</h3>${reviewCard(c.id)}` : `<div class="vcard" style="align-items:center;text-align:center;padding:18px">${ic('face-good','s54')}<b class="h2">No verified reviews yet</b>
       <span class="cap">Check in when you visit and your review will be the first.</span>
-      <button class="chip sk" style="margin-top:8px" data-go="checkin" data-p='${P({id:c.id})}'>I'm going</button></div>
+      <button class="chip sk" style="margin-top:8px" data-go="checkin" data-p='${P({id:c.id})}'>I'm going</button></div>`}
     <h3 class="flab">What public guides say</h3>
     <div class="rcard"><p style="margin-top:0">${esc(c.tip)}</p><span class="rmeta">Sources: ${c.sources.map(u=>`<a class="mlink" href="${esc(u)}" target="_blank" rel="noopener">${esc(srcName(u))}</a>`).join(' · ')}</span></div>
     <p class="cap">Info last checked ${esc(c.checked)}. Hours and policies change, so double-check before you go.</p>`,
@@ -480,20 +495,25 @@ SCREENS.review = (p) => {
 };
 ACTS.rv = (t) => { const id = NAV.cur.p.id || Object.keys(C)[0]; S.review[id][t.dataset.k] = t.dataset.v; const st = phone.querySelector('.body').scrollTop; render(''); phone.querySelector('.body').scrollTop = st; };
 phone.addEventListener('input', e => { const n = e.target.dataset.note; if(n){ S.review[n].note = e.target.value; } });
-ACTS.post = (t) => { const id = t.dataset.id; if(!S.visited.includes(id)) S.visited.push(id); S.lastStamp = id; save(); go('stamp', {id}, {replace:1}); };
+ACTS.post = (t) => { const id = t.dataset.id, at = window.NOW().toISOString();
+  S.reviews[id] = {...S.review[id], at};              // keeps the latest review per café
+  if(!S.visited.includes(id)) S.visited.push(id);
+  if(!S.stampAt[id]) S.stampAt[id] = at;
+  S.lastStamp = id; save(); go('stamp', {id}, {replace:1}); };
 
 /* ================= STAMP EARNED ================= */
 SCREENS.stamp = (p) => {
   const id = p.id || S.lastStamp || Object.keys(C)[0], c = C[id], h = c.nb;
   const got = hoodCafes(h).filter(x => S.visited.includes(x.id) || x.id===id);
-  const slots = got.slice(0,6).map(x=>x.id); while(slots.length<6) slots.push(null);
-  const n = Math.min(4, got.length), left = Math.max(0, 4-n), tints = ['#F1E0CE','#E3EDCB','#FBEBC0'];
+  const n = Math.min(4, got.length), left = Math.max(0, 4-n);
+  const others = got.filter(x => x.id !== id).slice(-3);
   return `${sbar()}<header class="hdr">${backBtn()}<h1 class="h2" style="flex:1;text-align:center;margin-right:44px">Café Passport</h1></header>
   <main class="body stack g16" style="padding-bottom:40px">
     <div class="sign-wrap"><img class="d1" src="a/d-sparkle.svg" alt=""><img class="d2" src="a/d-sparkle.svg" alt=""><span class="signboard sk">STAMP EARNED!</span><img class="d3" src="a/g-heart.svg" alt=""><img class="d4" src="a/d-sparkle.svg" alt=""></div>
-    <div class="ppage"><span class="htag sk">${ic('map','s28')}${esc(window.HOODS[h].name)}</span><div class="pinner sk">
-      ${slots.map((s,i)=>s?`<div class="stampc"><span class="ring sk" style="background:${tints[i%3]}">${ic(C[s].icon,'s40')}${s===id?'<em>NEW</em>':''}</span><b>${esc(C[s].short)}</b></div>`
-        :`<div class="stampc"><span class="ring empty">?</span><b>—</b></div>`).join('')}</div></div>
+    <section class="visa sk"><div class="visa-h"><span>VISAS</span><span>${esc(window.HOODS[h].name.toUpperCase())}</span></div>
+      <div class="visa-new">${window.STAMPS.stampSVG(c, S.stampAt[id], {size:168, fresh:1})}</div>
+      ${others.length ? `<div class="visa-mini">${others.map(x => window.STAMPS.stampSVG(x, S.stampAt[x.id], {size:70})).join('')}</div>` : ''}
+    </section>
     <div class="friendp sk stitch"><div class="mq">${mascot('')}<b>?</b></div><div style="flex:1"><b>${left?`${left} more ${esc(window.HOODS[h].name)} café${left>1?'s':''} to meet your neighborhood friend!`:`You've met your ${esc(window.HOODS[h].name)} friend!`}</b>
       <div class="prog sk"><i style="width:${n/4*100}%"></i></div><span class="cap">${n} / 4 cafés</span></div></div>
     ${btn('Open my passport','passport','data-tab="passport"')}
