@@ -2,7 +2,16 @@
   "name": "spots-cafe-app",
   "private": true,
   "version": "0.1.0",
-  "description": "Coded prototype of Spot's Café, a cozy AI café finder for NYC remote workers.",
+  "description": "Coded prototype of Spot's Caf\u00e9, a cozy AI caf\u00e9 finder for NYC remote workers.",
   "type": "module",
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
 }

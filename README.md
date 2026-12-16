@@ -45,6 +45,21 @@ Open **`https://YOUR-SITE/?demo`** (add `&name=Alex` to greet someone by name). 
 
 After the pick: **Open right now?**, **What should I order?**, **Show on map**, **Take me there** (→ check in → review → stamp earned), or **Plan something else** to run it again with a new volunteer. Taps are always scripted; anything you *type* goes to the live AI (Gemini), which now avoids cafés that are closed.
 
+## Run it locally (Node + Express)
+
+1. Install Node 18 or newer, then run `npm install`.
+2. Copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (optional: without it, Spot and Hopper use their scripted replies).
+3. Run `npm run dev` (or `npm start`) and open http://localhost:3000. The server listens on `0.0.0.0:3000`; set `PORT` / `HOST` to change that.
+
+`server.js` serves `public/`, runs the same `api/spot.js` handler at `/api/spot`, and sends any other page request to `index.html`. Vercel doesn't use `server.js`: `vercel.json` keeps the project on plain static files plus the `api/` function.
+
+| Variable | What it does |
+|---|---|
+| `GEMINI_API_KEY` | Google Gemini key for Spot's chat and Hopper's replies |
+| `GEMINI_MODEL` | Optional: force one model |
+| `SPOT_LIMIT_PER_HOUR` | Optional: Spot messages per visitor per hour (default 40) |
+| `HOPPER_LIMIT_PER_HOUR` | Optional: Hopper AI calls per visitor per hour (default 200) |
+
 ## Deploy on Vercel (one time)
 
 1. Go to [vercel.com/new](https://vercel.com/new) and **import** the `spots-cafe-app` repository.
@@ -107,6 +122,8 @@ The current 27 cafés (12 in Chelsea, 15 around Columbus Circle) come from publi
 3. In `cafes.csv`, set that café's `photo` column to `photos/variety.jpg`.
 
 The café page, the cards and the map preview then show the photo instead of the icon placeholder.
+
+No café photos are included yet: every café currently shows its icon placeholder. The demo cafés near Columbus Circle are Rosetta, Breads, Angelina, Lady M, Masseria and Cafe Aroma.
 
 ## Prototype limits
 

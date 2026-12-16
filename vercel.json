@@ -1,4 +1,9 @@
 {
+  "framework": null,
   "outputDirectory": "public",
-  "functions": { "api/spot.js": { "maxDuration": 30 } }
+  "functions": {
+    "api/spot.js": {
+      "maxDuration": 30
+    }
+  }
 }
